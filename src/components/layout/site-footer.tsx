@@ -67,12 +67,6 @@ const POPULAR_SERVICES: FooterLink[] = [
   { href: '/agencies/digital-marketing', label: 'Digital marketing' },
 ];
 
-/** Sister businesses shown in the bottom line, as on their own sites. */
-const BUSINESSES = [
-  { name: 'MCS', href: 'https://www.mycareersolution.com/', logo: '/business-mcs.webp', width: 278, height: 96 },
-  { name: 'PEID', href: 'https://peid.in/', logo: '/business-peid.svg', width: 109.78, height: 36 },
-];
-
 const INDIA = 'IN';
 const EXPLORE_LIMIT = 10;
 
@@ -168,15 +162,6 @@ export function SiteFooter() {
                 All rights reserved © <CopyrightYear /> Accelfied
               </span>
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <span className="w-full text-sm font-medium text-paper/80 sm:w-auto">Our businesses</span>
-            {BUSINESSES.map((business) => (
-              <a key={business.name} href={business.href} target="_blank" rel="noopener" aria-label={business.name} className="footer-business">
-                {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed logo, no resizing needed */}
-                <img src={business.logo} alt={`${business.name} logo`} width={business.width} height={business.height} loading="lazy" decoding="async" />
-              </a>
-            ))}
           </div>
         </Container>
       </div>
