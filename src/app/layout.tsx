@@ -5,6 +5,7 @@ import { AnnouncementBar } from '@/components/layout/announcement-bar';
 import { NavigationProgress } from '@/components/layout/navigation-progress';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { INDEX } from '@/lib/robots';
 import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
   },
   description:
     'Compare software, app, web design and digital marketing companies across India by checked client reviews, rates and budgets. Free for businesses.',
+  robots: INDEX,
   openGraph: { siteName: 'Accelfied', type: 'website', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },
 };

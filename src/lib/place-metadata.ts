@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { placeHeading, placeSummary, resolvePlace, type PlaceParams } from '@/components/directory/location-landing';
 import { getServicePlaces } from './data';
 import { pagedCanonical } from './page-param';
+import { INDEX, NOINDEX } from './robots';
 import { MAX_DESCRIPTION } from './seo-text';
 import { countrySlug, getStatePlaces, isIndexable, placePath } from './places';
 
@@ -39,6 +40,6 @@ export async function placeMetadata(
     description,
     alternates: { canonical },
     // Pages with only a few listings stay out of search results until more companies join.
-    robots: isIndexable(place) ? undefined : { index: false, follow: true },
+    robots: isIndexable(place) ? INDEX : NOINDEX,
   };
 }

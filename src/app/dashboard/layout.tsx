@@ -10,12 +10,13 @@ import { Container } from '@/components/ui/container';
 import { FocusPageMarker } from '@/components/layout/footer-main';
 import { getUnreadCounts } from '@/lib/account-data';
 import { apiPrivateGet } from '@/lib/api';
+import { PRIVATE } from '@/lib/robots';
 import { getCurrentUser, getSessionToken } from '@/lib/session';
 import type { OwnedCompany } from '@/lib/types';
 
 export const metadata: Metadata = {
   title: { default: 'Dashboard', template: '%s | Dashboard | Accelfied' },
-  robots: { index: false },
+  robots: PRIVATE,
 };
 
 export default function DashboardLayout({ children }: LayoutProps<'/dashboard'>) {

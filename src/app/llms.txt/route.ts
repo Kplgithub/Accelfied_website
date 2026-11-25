@@ -121,9 +121,8 @@ async function buildLlmsTxt(): Promise<string> {
   out.push(
     '',
     '## Optional',
-    link('Main sitemap', '/sitemap.xml', 'main pages, guides and blog posts'),
+    link('Sitemap index', '/sitemap.xml', 'lists every sitemap: main pages, guides, blog posts, directory pages and company profiles'),
     link('Directory sitemap', '/agencies/sitemap.xml', 'service, country, state and city pages'),
-    link('Robots', '/robots.txt', 'lists the company profile sitemaps'),
     '',
   );
   return out.join('\n');

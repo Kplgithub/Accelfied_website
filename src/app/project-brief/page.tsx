@@ -5,6 +5,7 @@ import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { BriefWizard } from '@/components/brief/brief-wizard';
 import { Container } from '@/components/ui/container';
 import { getServiceGroups } from '@/lib/data';
+import { NOINDEX } from '@/lib/robots';
 import { getCurrentUser } from '@/lib/session';
 import { FormSkeleton } from '@/components/skeleton/public';
 
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
   title: 'Free project brief: get quotes from top companies in India',
   description: 'Answer seven quick questions about your project. We turn them into a clear brief you can send to up to five software, app or marketing companies in India.',
   alternates: { canonical: '/project-brief' },
+  // Visitors see a sign-in box and signed-in users a personal form, so the page stays out of search results.
+  robots: NOINDEX,
 };
 
 export default function ProjectBriefPage({ searchParams }: PageProps<'/project-brief'>) {

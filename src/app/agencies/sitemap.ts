@@ -1,24 +1,11 @@
 import type { MetadataRoute } from 'next';
-import { getServiceGroups, getServicePlaces } from '@/lib/data';
-import { getStatePlaces, isIndexable, listedServices, placeUrl } from '@/lib/places';
-import { SITE_URL } from '@/lib/site';
+import { SITEMAP_CHUNK, agencyEntries } from '@/lib/sitemaps';
 
-/** Leaves room for the service pages under Google's 50,000 URL limit. */
-const MAX_PLACES = 48_000;
-
-/** Service pages with at least one company, plus every country and city page with enough listings to be indexed. */
+/**
+ * The first 45,000 directory pages: service pages, then country, state and city pages. The address stays
+ * /agencies/sitemap.xml because it is already submitted and read by the IndexNow job; any further pages
+ * go to /sitemaps/agencies/sitemap/<n>.xml, all listed in /sitemap.xml.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [groups, cityPlaces, states, listed] = await Promise.all([getServiceGroups(), getServicePlaces(), getStatePlaces(), listedServices()]);
-  const places = [...cityPlaces, ...states];
-  return [
-    ...groups.flatMap((group) =>
-      group.services
-        .filter((service) => listed.has(service.slug))
-        .map((service) => ({ url: `${SITE_URL}/agencies/${service.slug}`, changeFrequency: 'daily' as const, priority: 0.8 })),
-    ),
-    ...places
-      .filter(isIndexable)
-      .slice(0, MAX_PLACES)
-      .map((place) => ({ url: placeUrl(place), changeFrequency: 'daily' as const, priority: place.kind === 'state' ? 0.65 : place.city ? 0.6 : 0.7 })),
-  ];
+  return (await agencyEntries()).slice(0, SITEMAP_CHUNK);
 }
