@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Building2, Check, Globe, Lightbulb, MapPin, Sear
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createBrief, type BriefAnswers } from '@/app/brief-actions';
+import { trackJourney } from '../tracking/journey';
 import { COUNTRIES, countryName } from '@/lib/countries';
 import { BUDGETS, TEAM_SIZES, TIMELINES } from '@/lib/labels';
 import type { ServiceGroup } from '@/lib/types';
@@ -73,7 +74,16 @@ export function BriefWizard({ groups, initialService = '' }: { groups: ServiceGr
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-  }, [step]);
+    const currentStep = STEPS[step];
+    if (currentStep && phase === 'questions') {
+      trackJourney({
+        flow: 'project-brief',
+        step: `${step + 1}-${currentStep.key}`,
+        stepOrder: step + 1,
+        stepLabel: currentStep.title,
+      });
+    }
+  }, [step, phase]);
 
   const serviceName = services.find((service) => service.slug === data.serviceSlug)?.name ?? '';
   const serviceMatches = useMemo(() => {
@@ -120,6 +130,13 @@ export function BriefWizard({ groups, initialService = '' }: { groups: ServiceGr
       setError(Object.values(result.errors)[0] ?? result.message);
       return;
     }
+    trackJourney({
+      flow: 'project-brief',
+      step: '8-created',
+      stepOrder: 8,
+      stepLabel: 'Brief created',
+      completed: true,
+    });
     // Let the matching moment breathe; never longer than needed.
     await new Promise((resolve) => setTimeout(resolve, Math.max(0, 1600 - (Date.now() - started))));
     router.push(`/dashboard/briefs/${result.id}`);

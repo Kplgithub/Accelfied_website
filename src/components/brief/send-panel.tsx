@@ -1,8 +1,9 @@
 'use client';
 
 import { Send } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { sendBrief } from '@/app/brief-actions';
+import { trackJourney } from '../tracking/journey';
 import { initialFormState } from '@/lib/form-state';
 import type { BriefProvider } from '@/lib/types';
 import { CompanyLogo } from '../company/company-logo';
@@ -16,6 +17,11 @@ export function SendPanel({ briefId, suggestions, contactName, more = false }: {
   const [state, action] = useActionState(sendBrief, initialFormState);
   const { value, error } = formFields(state);
   const [picked, setPicked] = useState(() => new Set(suggestions.slice(0, 5).map((row) => row.company.slug)));
+  useEffect(() => {
+    if (state.status === 'success') {
+      trackJourney({ flow: 'project-brief', step: '9-sent', stepOrder: 9, stepLabel: 'Brief sent to companies', completed: true });
+    }
+  }, [state.status]);
   if (!suggestions.length) {
     return <p className="text-ink-soft">{more ? 'No more matching companies right now. We add new verified companies every week.' : 'No companies match this service yet. Try a broader location on a new brief.'}</p>;
   }

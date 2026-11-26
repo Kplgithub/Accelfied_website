@@ -1,8 +1,9 @@
 'use client';
 
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { applyForListing } from '@/app/actions';
+import { trackJourney } from '../tracking/journey';
 import { COUNTRIES } from '@/lib/countries';
 import { initialFormState } from '@/lib/form-state';
 import { HOURLY_RATES, INDUSTRIES, MIN_PROJECT_SIZES, TEAM_SIZES } from '@/lib/labels';
@@ -36,6 +37,11 @@ export interface ListingPrefill {
 export function ListingForm({ groups, account, prefill }: { groups: ServiceGroup[]; account: { email: string }; prefill?: ListingPrefill }) {
   const [state, action] = useActionState(applyForListing, initialFormState);
   const fields = formFields(state);
+  useEffect(() => {
+    if (state.status === 'success') {
+      trackJourney({ flow: 'get-listed', step: '4-submitted', stepOrder: 4, stepLabel: 'Listing submitted', completed: true });
+    }
+  }, [state.status]);
   const error = fields.error;
   // After a failed send the form shows what was typed; before that, what the website gave us.
   const value = (name: string) => (state.values ? fields.value(name) : (prefill?.values[name] ?? ''));

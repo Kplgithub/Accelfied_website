@@ -1,8 +1,9 @@
 'use client';
 
 import { ArrowRight, Globe, PenLine, RotateCcw } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { autofillFromWebsite, type WebsiteDraft } from '@/app/autofill-actions';
+import { trackJourney } from '../tracking/journey';
 import type { ServiceGroup } from '@/lib/types';
 import { Button } from '../ui/button';
 import { AutofillLoader } from './autofill-loader';
@@ -21,6 +22,16 @@ export function ListingStart({ groups, account }: { groups: ServiceGroup[]; acco
   const [problem, setProblem] = useState('');
   const [finishing, setFinishing] = useState(false);
   const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (stage.name === 'website') {
+      trackJourney({ flow: 'get-listed', step: '1-website', stepOrder: 1, stepLabel: 'Enter company website' });
+    } else if (stage.name === 'loading') {
+      trackJourney({ flow: 'get-listed', step: '2-autofill', stepOrder: 2, stepLabel: 'Fetching website details' });
+    } else if (stage.name === 'form') {
+      trackJourney({ flow: 'get-listed', step: '3-form', stepOrder: 3, stepLabel: 'Company listing form' });
+    }
+  }, [stage.name]);
 
   function fetchDetails(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

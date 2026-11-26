@@ -12,6 +12,7 @@ import { Button, ButtonLink } from '../ui/button';
 import { Field, Input, Select, Textarea } from '../ui/field';
 import { FormAlert, Honeypot, SubmitButton, SuccessPanel } from './form-bits';
 import { StarInput } from './star-input';
+import { trackJourney } from '../tracking/journey';
 
 interface Props {
   company: { slug: string; name: string; services: Array<{ slug: string; name: string }> };
@@ -103,6 +104,17 @@ export function ReviewWizard({ company, groups, account, invite, draft }: Props)
   const [exiting, startExit] = useTransition();
   const [exitFailed, setExitFailed] = useState(false);
   const thisMonth = new Date().toISOString().slice(0, 7);
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      trackJourney({ flow: 'write-review', step: `${STEPS.length + 1}-submitted`, stepOrder: STEPS.length + 1, stepLabel: 'Review submitted', completed: true });
+      return;
+    }
+    const current = STEPS[step];
+    if (current) {
+      trackJourney({ flow: 'write-review', step: `${step + 1}-step`, stepOrder: step + 1, stepLabel: current.title });
+    }
+  }, [step, state.status]);
 
   // A server error sends the reviewer back to the first step that needs fixing.
   const [seen, setSeen] = useState(state);

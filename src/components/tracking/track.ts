@@ -3,7 +3,18 @@
 export type TrackPayload =
   | { type: 'impressions'; page: string; items: Array<{ slug: string; position: number }> }
   | { type: 'view'; slug: string; from?: string }
-  | { type: 'website'; slug: string };
+  | { type: 'website'; slug: string }
+  | {
+      type: 'journey';
+      visitorId: string;
+      source: 'invite' | 'personal-link' | 'search' | 'referral' | 'direct';
+      flow: 'get-listed' | 'project-brief' | 'write-review' | 'signup' | 'get-a-quote';
+      step: string;
+      stepOrder: number;
+      stepLabel: string;
+      completed?: boolean;
+      path?: string;
+    };
 
 /** Sends a company event without delaying anything the visitor does. Automated browsers are skipped. */
 export function track(payload: TrackPayload): void {
