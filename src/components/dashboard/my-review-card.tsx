@@ -7,6 +7,7 @@ import { StatusPill } from './bits';
 /** Compact review row for dashboards, with its moderation status. */
 export function MyReviewCard({ review }: { review: OwnedReview | AuthoredReview }) {
   const company = 'company' in review ? review.company : null;
+  const deletedAfterPublish = review.status === 'rejected' && Boolean(review.publishedAt);
   return (
     <article className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -31,7 +32,7 @@ export function MyReviewCard({ review }: { review: OwnedReview | AuthoredReview 
             {review.project.serviceName}
           </p>
         </div>
-        <StatusPill status={review.status} kind="review" />
+        <StatusPill status={review.status} kind="review" label={deletedAfterPublish ? 'Review has been deleted' : undefined} />
       </div>
       <div className="mt-3 flex items-center gap-2">
         <Stars value={review.ratings.overall} />

@@ -23,7 +23,7 @@ export default async function CompanyPostPage({ params }: PageProps<'/dashboard/
   const [{ user }, post, overview] = await Promise.all([requireUser(here), getMyCompanyPost(here, id), getMyCompanyPosts(here)]);
   if (!post || !overview.company) notFound();
   const price = formatWhole(overview.price.total, overview.price.currency);
-  const editable = post.status === 'draft' || post.status === 'rejected';
+  const editable = post.status === 'draft' || post.status === 'rejected' || post.status === 'published';
   const live = overview.company.status === 'published';
 
   return (

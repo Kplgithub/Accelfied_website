@@ -66,9 +66,9 @@ export function SendPanel({ briefId, suggestions, contactName, more = false }: {
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-ink-soft">By sending, you share this brief and your contact details with the companies you picked.</p>
-        <SubmitButton pendingLabel="Sending…">
+        <SubmitButton pendingLabel="Sending…" disabled={picked.size === 0}>
           <Send className="size-4" aria-hidden="true" />
-          Send to {picked.size} {picked.size === 1 ? 'company' : 'companies'}
+          {picked.size === 0 ? 'Pick at least one company' : `Send to ${picked.size} ${picked.size === 1 ? 'company' : 'companies'}`}
         </SubmitButton>
       </div>
     </form>

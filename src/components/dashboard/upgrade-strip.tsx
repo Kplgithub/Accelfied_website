@@ -3,8 +3,9 @@ import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { istYear, sealArt, toSvg } from '@/lib/badges/art';
 import { soraText } from '@/lib/badges/text';
+import { getPlanPrices } from '@/lib/data';
 import { myVerifyStage, PLAN_PAGE, STAGE_COPY } from '@/lib/verification-stage';
-import { formatPrice, VERIFIED_PLAN } from '@/lib/verified-plan';
+import { formatPrice } from '@/lib/verified-plan';
 
 let badge: { year: number; src: string } | null = null;
 function badgeSrc(): string {
@@ -18,7 +19,7 @@ function badgeSrc(): string {
 /** "Upgrade to the Verified plan" strip for companies without it, on the pages in verify-nudge.tsx STRIP_PAGES. Prices come from the plan constants. */
 export async function UpgradeStrip({ company }: { company: { verified: boolean; status: string } | null }) {
   if (!company || company.verified || company.status === 'rejected' || company.status === 'suspended') return null;
-  const stage = await myVerifyStage();
+  const [stage, prices] = await Promise.all([myVerifyStage(), getPlanPrices()]);
   // Paid but not approved yet: point to the one step left instead of selling the plan again.
   if (stage !== 'pay') {
     const copy = STAGE_COPY[stage];
@@ -41,7 +42,7 @@ export async function UpgradeStrip({ company }: { company: { verified: boolean; 
   const points = [
     'Verified badge on your profile, in listings and on your own website',
     'Listed above companies that are not verified',
-    `${formatPrice(VERIFIED_PLAN.monthly)} a month or ${formatPrice(VERIFIED_PLAN.yearly)} a year, GST included`,
+    `${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year, GST included`,
   ];
   return (
     <section aria-label="Upgrade to the Verified plan" className="mb-8 overflow-hidden rounded-[var(--radius-card)] bg-night text-paper shadow-[var(--shadow-card)]">

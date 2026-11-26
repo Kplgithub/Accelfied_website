@@ -54,8 +54,17 @@ const PENDING_LABELS = {
   claim: 'Waiting for verification',
 } as const;
 
-export function StatusPill({ status, kind }: { status: CompanyStatus | ReviewStatus | string; kind?: keyof typeof PENDING_LABELS }) {
+export function StatusPill({
+  status,
+  kind,
+  label,
+}: {
+  status: CompanyStatus | ReviewStatus | string;
+  kind?: keyof typeof PENDING_LABELS;
+  label?: string;
+}) {
   const base = STATUS_STYLES[status] ?? { label: status, className: 'bg-paper-deep text-ink-soft' };
-  const style = status === 'pending' && kind ? { ...base, label: PENDING_LABELS[kind] } : base;
+  const resolvedLabel = label ?? (status === 'pending' && kind ? PENDING_LABELS[kind] : base.label);
+  const style = resolvedLabel === base.label ? base : { ...base, label: resolvedLabel };
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${style.className}`}>{style.label}</span>;
 }

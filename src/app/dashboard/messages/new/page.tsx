@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { SavedBriefSender } from '@/components/brief/saved-brief-sender';
 import { CompanyLogo } from '@/components/company/company-logo';
 import { DashboardHeader, Panel } from '@/components/dashboard/bits';
 import { NewMessageForm } from '@/components/messages/new-message-form';
 import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { getMyCompany } from '@/lib/account-data';
+import { getMyBriefs, getMyCompany } from '@/lib/account-data';
 import { getCompany } from '@/lib/data';
 import { requireUser } from '@/lib/session';
 
@@ -16,7 +17,7 @@ export default async function NewMessagePage({ searchParams }: PageProps<'/dashb
   const raw = (await searchParams).company;
   const slug = typeof raw === 'string' && /^[a-z0-9-]{1,120}$/.test(raw) ? raw : '';
   const returnTo = `/dashboard/messages/new${slug ? `?company=${slug}` : ''}`;
-  await requireUser(returnTo);
+  const { user } = await requireUser(returnTo);
   if (!slug) {
     return (
       <EmptyState title="Choose a company first" action={<ButtonLink href="/agencies">Browse companies</ButtonLink>}>
@@ -24,7 +25,7 @@ export default async function NewMessagePage({ searchParams }: PageProps<'/dashb
       </EmptyState>
     );
   }
-  const [company, mine] = await Promise.all([getCompany(slug), getMyCompany(returnTo)]);
+  const [company, mine, briefs] = await Promise.all([getCompany(slug), getMyCompany(returnTo), getMyBriefs(returnTo).catch(() => [])]);
   if (!company) notFound();
   if (mine?.slug === slug) {
     return (
@@ -56,6 +57,19 @@ export default async function NewMessagePage({ searchParams }: PageProps<'/dashb
           so they see your budget and timeline.
         </p>
       </Panel>
+      {briefs.length > 0 && (
+        <Panel title="Or send a saved project brief" className="mt-6">
+          <p className="mb-4 text-sm text-ink-soft">
+            Send one of your saved briefs directly to {company.name} with your service, budget, timeline and project goals already filled in.
+          </p>
+          <SavedBriefSender
+            companySlug={company.slug}
+            companyName={company.name}
+            briefs={briefs}
+            contactName={`${user.firstName} ${user.lastName}`.trim()}
+          />
+        </Panel>
+      )}
     </>
   );
 }

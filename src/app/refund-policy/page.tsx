@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage, legalDetails, MailOrContact } from '@/components/legal/legal-page';
-import { getSiteSettings } from '@/lib/data';
+import { getPlanPrices, getSiteSettings } from '@/lib/data';
 import { formatPrice, VERIFIED_PLAN } from '@/lib/verified-plan';
 
 export const metadata: Metadata = {
@@ -11,8 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default async function RefundPolicyPage() {
-  const d = legalDetails(await getSiteSettings());
-  const price = formatPrice(VERIFIED_PLAN.monthly);
+  const [site, prices] = await Promise.all([getSiteSettings(), getPlanPrices()]);
+  const d = legalDetails(site);
+  const price = formatPrice(prices.monthly);
   return (
     <LegalPage
       eyebrow="Billing"
@@ -22,7 +23,7 @@ export default async function RefundPolicyPage() {
     >
       <h2>How billing works</h2>
       <p>
-        The {VERIFIED_PLAN.name} costs {price} a month or {formatPrice(VERIFIED_PLAN.yearly)} a year, GST included, charged in US dollars. It is paid by
+        The {VERIFIED_PLAN.name} costs {price} a month or {formatPrice(prices.yearly)} a year, GST included, charged in US dollars. It is paid by
         autopay: Razorpay charges your card at the start of each monthly or yearly period until you cancel, and you get an invoice for every payment
         in your <Link href="/dashboard/company/billing">billing page</Link>.
       </p>

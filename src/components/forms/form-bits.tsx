@@ -10,16 +10,18 @@ export function SubmitButton({
   pendingLabel = 'Sending…',
   block = false,
   variant,
+  disabled = false,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
   /** Full width at every size, for narrow forms. */
   block?: boolean;
   variant?: 'primary' | 'secondary';
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="lg" wrap variant={variant} disabled={pending} className={block ? 'w-full' : 'w-full sm:w-auto'}>
+    <Button type="submit" size="lg" wrap variant={variant} disabled={disabled || pending} className={block ? 'w-full' : 'w-full sm:w-auto'}>
       {pending && <span className={`size-4 shrink-0 animate-spin rounded-full border-2 ${variant === 'secondary' ? 'border-ink/20 border-t-ink' : 'border-white/40 border-t-white'}`} aria-hidden="true" />}
       {pending ? pendingLabel : children}
     </Button>

@@ -314,3 +314,28 @@ export async function getReviewInvite(token: string): Promise<{ companySlug: str
     return null;
   }
 }
+
+export interface LivePlanPrices {
+  monthly: number;
+  yearly: number;
+  sponsorMonthly: number;
+}
+
+/** Current USD plan prices from the API (in whole dollars, e.g. 6, 59, 29). */
+export async function getPlanPrices(): Promise<LivePlanPrices> {
+  'use cache';
+  cacheLife({ stale: 60, revalidate: 300, expire: 3_600 });
+  cacheTag('site');
+  try {
+    const { plans } = await apiGet<{
+      plans: Record<'verified-monthly' | 'verified-yearly' | 'sponsor-monthly', { total: number }>;
+    }>('/v1/billing/plans');
+    return {
+      monthly: plans['verified-monthly'].total / 100,
+      yearly: plans['verified-yearly'].total / 100,
+      sponsorMonthly: plans['sponsor-monthly'].total / 100,
+    };
+  } catch {
+    return { monthly: 6, yearly: 59, sponsorMonthly: 29 };
+  }
+}

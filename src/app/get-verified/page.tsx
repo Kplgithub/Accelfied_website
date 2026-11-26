@@ -18,24 +18,28 @@ import type { Metadata } from 'next';
 import { Reveal } from '@/components/motion/reveal';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
+import { getPlanPrices } from '@/lib/data';
 import { withSeo } from '@/lib/seo';
-import { formatPrice, PLAN_COMPARISON, SPONSORED_PLACE, VERIFIED_PLAN, YEARLY_SAVING } from '@/lib/verified-plan';
+import { formatPrice, PLAN_COMPARISON, SPONSORED_PLACE, VERIFIED_PLAN } from '@/lib/verified-plan';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const prices = await getPlanPrices();
   return withSeo('getVerified', {
     title: 'Get Verified',
-    description: `Get verified on Accelfied: the Verified badge, a place above other companies, unlimited reviews and promotion by our team, for ${formatPrice(VERIFIED_PLAN.monthly)} a month or ${formatPrice(VERIFIED_PLAN.yearly)} a year.`,
+    description: `Get verified on Accelfied: the Verified badge, a place above other companies, unlimited reviews and promotion by our team, for ${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year.`,
     alternates: { canonical: '/get-verified' },
   });
 }
 
 const START = '/dashboard/company/verified';
-const PRICE = formatPrice(VERIFIED_PLAN.monthly);
-const YEARLY = formatPrice(VERIFIED_PLAN.yearly);
-const SAVING = formatPrice(YEARLY_SAVING);
-const SPONSOR_PRICE = formatPrice(SPONSORED_PLACE.monthly);
 
-export default function GetVerifiedPage() {
+export default async function GetVerifiedPage() {
+  const prices = await getPlanPrices();
+  const PRICE = formatPrice(prices.monthly);
+  const YEARLY = formatPrice(prices.yearly);
+  const SAVING = formatPrice(Math.max(0, prices.monthly * 12 - prices.yearly));
+  const SPONSOR_PRICE = formatPrice(prices.sponsorMonthly);
+  const FAQ = buildFaq(PRICE, YEARLY, SAVING, SPONSOR_PRICE);
   return (
     <>
       {/* Hero */}
@@ -351,7 +355,7 @@ function PlanCell({ value }: { value: boolean | string }) {
   return <span className="text-sm font-medium text-ink">{value}</span>;
 }
 
-const FAQ = [
+const buildFaq = (PRICE: string, YEARLY: string, SAVING: string, SPONSOR_PRICE: string) => [
   {
     q: 'What is the Verified plan?',
     a: 'A paid plan for companies. Our team checks your business, and you get the Verified badge, a place above other companies, unlimited reviews and promotion by our team.',

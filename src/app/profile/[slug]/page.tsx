@@ -139,13 +139,13 @@ function MobileQuoteBar({ company }: { company: CompanyProfile }) {
       <div className="h-20 lg:hidden" aria-hidden="true" />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_30px_-18px_rgb(23_49_59/0.45)] backdrop-blur lg:hidden print:hidden">
         <div className="mx-auto flex max-w-xl gap-2">
-          <Link
+          <a
             href={`/dashboard/messages/new?company=${company.slug}`}
             className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line-strong text-sm font-medium text-ink transition-colors hover:border-ink"
           >
             <MessageSquare className="size-4" aria-hidden="true" />
             Message
-          </Link>
+          </a>
           <Link
             href={`/get-a-quote?company=${company.slug}`}
             className="inline-flex h-11 flex-[1.4] items-center justify-center rounded-full bg-brand text-sm font-medium text-white transition-colors hover:bg-brand-strong"
@@ -488,13 +488,13 @@ function QuoteCard({ company }: { company: CompanyProfile }) {
       <ButtonLink href={`/get-a-quote?company=${company.slug}`} className="mt-6 w-full">
         Get a quote
       </ButtonLink>
-      <Link
+      <a
         href={`/dashboard/messages/new?company=${company.slug}`}
         className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-paper/25 text-[15px] font-medium text-paper transition-colors hover:border-paper/60"
       >
         <MessageSquare className="size-4" aria-hidden="true" />
         Send a message
-      </Link>
+      </a>
       <p className="mt-4 text-center text-sm text-paper/60">
         <WebsiteLink slug={company.slug} href={company.website} className="hover:text-white">
           {hostname(company.website)}

@@ -7,13 +7,15 @@ import { FormAlert, FormSaved, SubmitButton } from '../forms/form-bits';
 import { ImageUpload } from '../forms/image-upload';
 import { formFields } from '../forms/use-form-fields';
 import { Field, Input, Textarea } from '../ui/field';
+import { MarkdownEditor } from './markdown-editor';
 
 /** Writes a new post or edits a draft. After an error the form keeps what was typed. */
 export function CompanyPostForm({ post, save }: { post?: CompanyPostFull; save: (prev: FormState, form: FormData) => Promise<FormState> }) {
   const [state, action] = useActionState(save, initialFormState);
   const { value, error } = formFields(state);
   const pick = (name: string, saved: string) => (state.values ? value(name) : saved);
-  const [words, setWords] = useState(() => countWords(pick('body', post?.body ?? '')));
+  const [body, setBody] = useState(() => pick('body', post?.body ?? ''));
+  const words = countWords(body);
 
   return (
     <form key={state.nonce} action={action} className="grid gap-6" noValidate>
@@ -40,21 +42,20 @@ export function CompanyPostForm({ post, save }: { post?: CompanyPostFull; save: 
       <Field
         label="Your post"
         name="body"
-        hint="Use ## for a heading, **bold**, - for a list and [text](https://link) for a link. Leave an empty line between paragraphs."
+        hint="Use the toolbar for headings, bold, italic, links, lists and quotes. Leave an empty line between paragraphs."
         error={error('body')}
       >
         {(ids) => (
           <>
-            <Textarea
+            <MarkdownEditor
               id={ids.id}
               name="body"
+              value={body}
+              onChange={setBody}
               rows={18}
               maxLength={60_000}
-              defaultValue={pick('body', post?.body ?? '')}
-              onChange={(event) => setWords(countWords(event.target.value))}
-              aria-invalid={ids.invalid}
-              aria-describedby={ids.describedBy}
-              className="font-mono text-[14px]"
+              invalid={ids.invalid}
+              describedBy={ids.describedBy}
             />
             <p className={`text-right text-[13px] tabular-nums ${words < MIN_WORDS ? 'text-ink-faint' : 'text-accent'}`} aria-live="polite">
               {words} words{words < MIN_WORDS ? `, at least ${MIN_WORDS} needed` : ''}

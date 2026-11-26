@@ -67,8 +67,16 @@ export async function updateBrief(_prev: FormState, form: FormData): Promise<For
 export async function sendBrief(_prev: FormState, form: FormData): Promise<FormState> {
   const id = text(form, 'id');
   if (!/^[a-f\d]{24}$/i.test(id)) return { status: 'error', message: 'Brief not found.' };
+  const companySlugs = form.getAll('companySlugs').map(String).filter(Boolean).slice(0, 5);
+  if (!companySlugs.length) {
+    return {
+      status: 'error',
+      message: 'Pick at least one company to send your brief to.',
+      values: { contactName: text(form, 'contactName'), contactPhone: text(form, 'contactPhone') },
+    };
+  }
   const payload = {
-    companySlugs: form.getAll('companySlugs').map(String).filter(Boolean).slice(0, 5),
+    companySlugs,
     contactName: text(form, 'contactName'),
     contactPhone: text(form, 'contactPhone'),
   };

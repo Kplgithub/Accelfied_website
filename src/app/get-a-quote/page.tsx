@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { SavedBriefSender } from '@/components/brief/saved-brief-sender';
 import { QuoteForm } from '@/components/forms/quote-form';
 import { Container } from '@/components/ui/container';
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
+import { getMyBriefs } from '@/lib/account-data';
 import { getCompany, getServiceGroups } from '@/lib/data';
 import { getCurrentUser } from '@/lib/session';
 import { FormSkeleton } from '@/components/skeleton/public';
@@ -31,6 +33,8 @@ async function QuoteContent({ searchParams }: Pick<PageProps<'/get-a-quote'>, 's
     typeof slug === 'string' && slug ? getCompany(slug) : Promise.resolve(null),
     getCurrentUser(),
   ]);
+  const returnTo = company ? `/get-a-quote?company=${company.slug}` : '/get-a-quote';
+  const briefs = user && user.emailVerified && company ? await getMyBriefs(returnTo).catch(() => []) : [];
   return (
     <>
       <header className="mb-10 max-w-2xl">
@@ -45,12 +49,28 @@ async function QuoteContent({ searchParams }: Pick<PageProps<'/get-a-quote'>, 's
         </p>
       </header>
       {user ? (
-        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10">
-          <QuoteForm
-            groups={groups}
-            company={company ? { slug: company.slug, name: company.name, services: company.services } : undefined}
-            account={{ name: `${user.firstName} ${user.lastName}`, email: user.email }}
-          />
+        <div className="space-y-8">
+          {company && briefs.length > 0 && (
+            <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10">
+              <h2 className="font-display text-2xl font-semibold text-ink">Send a saved project brief</h2>
+              <p className="mt-1 mb-5 text-sm text-ink-soft">
+                Pick one of your saved briefs to send directly to {company.name}, or write a new brief below.
+              </p>
+              <SavedBriefSender
+                companySlug={company.slug}
+                companyName={company.name}
+                briefs={briefs}
+                contactName={`${user.firstName} ${user.lastName}`.trim()}
+              />
+            </div>
+          )}
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10">
+            <QuoteForm
+              groups={groups}
+              company={company ? { slug: company.slug, name: company.name, services: company.services } : undefined}
+              account={{ name: `${user.firstName} ${user.lastName}`, email: user.email }}
+            />
+          </div>
         </div>
       ) : (
         <SignInPrompt
