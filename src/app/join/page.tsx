@@ -8,6 +8,7 @@ import { GetListedArt, HireArt } from '@/components/auth/role-art';
 import { JoinForm } from '@/components/auth/join-form';
 import { OAuthNotice, SocialSignIn } from '@/components/auth/social-sign-in';
 import { Container } from '@/components/ui/container';
+import { NOINDEX } from '@/lib/robots';
 import { getCurrentUser, safeNext } from '@/lib/session';
 import { dashboardUrl } from '@/lib/site';
 import type { AccountType } from '@/lib/types';
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
   title: 'Join Free: Hire an Agency or List Your Company',
   description: 'Create a free Accelfied account to find a trusted agency in India, or to list your own company and collect reviews from past clients.',
   alternates: { canonical: '/join' },
+  robots: NOINDEX,
 };
 
 const ROLES: Array<{ value: AccountType; Art: typeof HireArt; title: string; text: string }> = [

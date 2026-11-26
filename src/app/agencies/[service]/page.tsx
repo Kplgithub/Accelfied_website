@@ -10,6 +10,7 @@ import { getService, getServiceGroups } from '@/lib/data';
 import { parseDirectoryParams } from '@/lib/directory';
 import { pagedCanonical } from '@/lib/page-param';
 import { getStatePlaces, listedServices, placeName, relatedPlaces } from '@/lib/places';
+import { INDEX, NOINDEX } from '@/lib/robots';
 import { SITE_URL } from '@/lib/site';
 import { MAX_DESCRIPTION } from '@/lib/seo-text';
 import { ServiceGuide } from '@/components/directory/service-guide';
@@ -31,7 +32,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/age
       ' Free to compare.',
     ]),
     alternates: { canonical },
-    robots: listed.has(service.slug) ? undefined : { index: false, follow: true },
+    robots: listed.has(service.slug) ? INDEX : NOINDEX,
   };
 }
 
