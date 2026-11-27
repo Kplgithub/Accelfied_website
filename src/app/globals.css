@@ -617,6 +617,7 @@ body:has([data-app-page]) [data-public-extra] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .industry-card:hover .industry-spin,
   .industry-card:hover .industry-float { animation: none; }
+}
 
 /* Company listing card: soft light sweep on hover, growing service bar, sponsored border, shining quote button. */
 .company-card--sponsored {
