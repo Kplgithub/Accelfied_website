@@ -8,7 +8,7 @@ import type { IndianStateInfo, ServicePlace, StatePlace } from './types';
  * Location pages with fewer companies than this stay reachable for visitors
  * but are kept out of search results and the sitemap. One company is enough
  * (kapil, 2026-11-18): every location page also carries its own real-data facts
- * and FAQ (PlaceFacts), so even a small page is not thin.
+ * and FAQ (see lib/listing.ts), so even a small page is not thin.
  */
 export const MIN_COMPANIES_TO_INDEX = 1;
 

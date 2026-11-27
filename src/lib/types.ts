@@ -58,6 +58,15 @@ export interface CompanySummary {
   rating: { average: number; count: number };
 }
 
+/** Review-based extras for a listing card. Every part is null or empty when there is no real data. */
+export interface CardInsight {
+  quote: { text: string; author: string } | null;
+  topService: { name: string; reviews: number } | null;
+  industries: { count: number; names: string[] };
+  costRating: number | null;
+  clientLocations: { count: number; names: string[] };
+}
+
 export interface CompanyProfile extends Omit<CompanySummary, 'rating'> {
   description: string;
   foundedYear: number | null;
@@ -300,6 +309,17 @@ export interface PostCard {
   interviewee: { name: string; role: string };
   tags: string[];
   authorName: string;
+  publishedAt: string;
+  readMinutes: number;
+}
+
+/** A blog article linked from a listing page's Guides section. */
+export interface RelatedPost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  coverUrl: string;
+  tags: string[];
   publishedAt: string;
   readMinutes: number;
 }

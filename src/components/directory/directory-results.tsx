@@ -1,16 +1,17 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { CompanyCard } from '@/components/company/company-card';
 import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { getCompanies, getCountryFacets, getSponsored, type DirectoryQuery } from '@/lib/data';
+import { getCardInsights, getCompanies, getCountryFacets, getSponsored, LISTING_PAGE_SIZE, type DirectoryQuery } from '@/lib/data';
 import { hasActiveFilters } from '@/lib/directory';
-import { pluralize } from '@/lib/format';
 import { SITE_URL } from '@/lib/site';
 import { JsonLd } from '@/components/seo/json-ld';
 import { DirectoryFilters } from './directory-filters';
 import { Pagination } from './pagination';
 import { ListImpressions } from '../tracking/list-impressions';
 import { CompanyListSkeleton } from '@/components/skeleton/public';
+import { ListingBar } from '@/components/listing/listing-client';
 
 /** Query keys that come from the page address itself, not from the filter bar. */
 type FixedKey = 'service' | 'country' | 'city';
@@ -19,20 +20,24 @@ export async function DirectoryResults({
   query,
   basePath,
   fixed = ['service'],
+  tabs,
 }: {
   query: DirectoryQuery;
   basePath: string;
   fixed?: FixedKey[];
+  /** Listing tabs pinned above the filter bar; gets the number of companies found. */
+  tabs?: (total: number) => ReactNode;
 }) {
   const placeFixed = fixed.includes('country');
   const filtered = hasActiveFilters(placeFixed ? { ...query, country: undefined, city: undefined } : query);
   // Sponsored places sit on top of a page as it first opens: first page, no filters.
   const showSponsored = Boolean(query.service) && !filtered && (query.page ?? 1) === 1;
   const [page, countries, sponsored] = await Promise.all([
-    getCompanies(query),
+    getCompanies(query, LISTING_PAGE_SIZE),
     placeFixed ? Promise.resolve([]) : getCountryFacets(query.service),
     showSponsored ? getSponsored(query.service!, placeFixed ? query.country : undefined, placeFixed ? query.city : undefined) : Promise.resolve([]),
   ]);
+  const insights = await getCardInsights([...sponsored, ...page.items].map((company) => company.id));
 
   const hrefFor = (target: number) => {
     const params = new URLSearchParams();
@@ -47,12 +52,16 @@ export async function DirectoryResults({
   return (
     <>
       {page.page === 1 && page.items.length > 0 && <JsonLd data={itemListLd(page.items)} />}
-      <DirectoryFilters countries={countries} showSearch={!query.service} showLocation={!placeFixed} />
-      <p className="mt-6 text-sm text-ink-soft" aria-live="polite">
-        {page.total === 0 ? 'No companies match yet' : `${pluralize(page.total, 'company', 'companies')} found`}
-      </p>
+      {tabs ? (
+        <ListingBar tabs={tabs(page.total)}>
+          <DirectoryFilters countries={countries} showSearch={!query.service} showLocation={!placeFixed} total={page.total} />
+        </ListingBar>
+      ) : (
+        <DirectoryFilters countries={countries} showSearch={!query.service} showLocation={!placeFixed} total={page.total} />
+      )}
+      <span id="companies" className="listing-anchor block" aria-hidden="true" />
       {sponsored.length > 0 && (
-        <section aria-labelledby="sponsored-heading" className="mt-4">
+        <section aria-labelledby="sponsored-heading" className="mt-6">
           <h2 id="sponsored-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold tracking-[0.12em] text-ink-soft uppercase">
             Sponsored
             <Link href="/get-verified#sponsored" className="text-xs font-normal tracking-normal text-ink-faint normal-case hover:text-accent hover:underline">
@@ -61,19 +70,20 @@ export async function DirectoryResults({
           </h2>
           <div className="grid gap-5">
             {sponsored.map((company) => (
-              <CompanyCard key={company.id} company={company} highlightService={query.service} sponsored />
+              <CompanyCard key={company.id} company={company} highlightService={query.service} sponsored insights={insights[company.id]} />
             ))}
           </div>
         </section>
       )}
       {page.items.length > 0 ? (
         <>
-          <div className="mt-4 grid gap-5">
+          <div className={`${sponsored.length ? 'mt-5' : 'mt-6'} grid gap-5`}>
             {page.items.map((company) => (
-              <CompanyCard key={company.id} company={company} highlightService={query.service} />
+              <CompanyCard key={company.id} company={company} highlightService={query.service} insights={insights[company.id]} />
             ))}
           </div>
           <Pagination page={page.page} totalPages={page.totalPages} hrefFor={hrefFor} />
+          <PageRange page={page.page} limit={page.limit} shown={page.items.length} total={page.total} />
           <ListImpressions slugs={page.items.map((company) => company.slug)} offset={(page.page - 1) * page.limit} />
         </>
       ) : (
@@ -89,6 +99,17 @@ export async function DirectoryResults({
         </div>
       )}
     </>
+  );
+}
+
+/** "Showing 1–50 of 91 companies" under the page numbers. */
+export function PageRange({ page, limit, shown, total }: { page: number; limit: number; shown: number; total: number }) {
+  if (total <= shown) return null;
+  const from = (page - 1) * limit + 1;
+  return (
+    <p className="mt-3 text-center text-[12.5px] text-ink-faint">
+      Showing {from.toLocaleString('en-IN')}–{(from + shown - 1).toLocaleString('en-IN')} of {total.toLocaleString('en-IN')} companies
+    </p>
   );
 }
 
