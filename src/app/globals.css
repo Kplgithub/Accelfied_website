@@ -777,6 +777,37 @@ body:has([data-app-page]) [data-public-extra] { display: none; }
 .match-card.is-in .match-bar i {
   width: var(--w);
 }
+
+/* Homepage industry cards: dotted backdrop and soft glow behind each picture, small motion on hover. */
+.industry-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(23 49 59 / 0.09) 1px, transparent 1.2px);
+  background-size: 12px 12px;
+  opacity: 0.7;
+}
+.industry-art::after {
+  content: "";
+  position: absolute;
+  left: 15%;
+  top: 8%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.55);
+}
+.industry-art .industry-spin { transform-box: fill-box; transform-origin: center; }
+.industry-art .industry-float { transform-box: fill-box; }
+.industry-card:hover .industry-spin { animation: industry-spin 2.4s linear infinite; }
+.industry-card:hover .industry-float { animation: industry-float 1.6s ease-in-out infinite; }
+@keyframes industry-spin { to { transform: rotate(360deg); } }
+@keyframes industry-float { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .industry-card:hover .industry-spin,
+  .industry-card:hover .industry-float { animation: none; }
+}
+
 /* Company listing card: soft light sweep on hover, growing service bar, sponsored border, shining quote button. */
 .company-card--sponsored {
   border: 1.5px solid transparent;
