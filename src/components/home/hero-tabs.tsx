@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { ServiceGroup } from '@/lib/types';
 import { GetMatchedWizard } from './get-matched-wizard';
+import { HeroMatch } from './hero-match';
 import { HeroSearch } from './hero-search';
 
 const TABS = [
@@ -54,6 +55,8 @@ export function HeroTabs({ groups }: { groups: ServiceGroup[] }) {
         >
           <HeroSearch groups={groups} />
           <p className="mt-4 pl-2 text-sm text-paper/60">Pick a service and a location to see every matching company, ranked by real reviews.</p>
+          {/* Fills the space under the search: describe the project in your own words instead. */}
+          <HeroMatch active={tab === 'browse'} />
         </div>
       </div>
     </div>
