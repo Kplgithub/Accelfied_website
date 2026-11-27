@@ -27,6 +27,7 @@
   --saffron-tint: #fdf2df;
   --night: #17313b;
   --night-soft: #21434f;
+  --night-deep: #10252d; /* Footer bottom line */
   --danger: #b42318;
   --danger-tint: #fdecea;
   --success: #1c7a4f;
@@ -53,6 +54,7 @@
   --color-saffron-tint: var(--saffron-tint);
   --color-night: var(--night);
   --color-night-soft: var(--night-soft);
+  --color-night-deep: var(--night-deep);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
   --color-success: var(--success);
@@ -316,17 +318,16 @@ html {
 .prose-post blockquote { border-left: 3px solid var(--brand); padding: 0.25em 0 0.25em 1.1em; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.5; color: var(--ink); }
 
 /*
- * Site footer: white, with a brick-red rule along the top, links that grow an
- * underline, and a deep-teal bottom line for the copyright.
+ * Site footer: deep teal, with a review bar on top, compact link columns that fold
+ * into +/- rows on phones, one-line "Explore" rows, and a darker bottom line.
  */
-.footer-rule {
-  height: 4px;
-  background: linear-gradient(90deg, var(--brand) 0 38%, var(--accent) 38% 52%, var(--line) 52%);
+.footer-review-bar {
+  background: linear-gradient(90deg, var(--accent) 0%, var(--night) 75%);
 }
 .footer-link {
   position: relative;
   display: inline-block;
-  color: var(--ink-soft);
+  color: color-mix(in srgb, var(--paper) 72%, transparent);
   transition: color 200ms;
 }
 .footer-link::after {
@@ -343,27 +344,58 @@ html {
 }
 .footer-link:hover,
 .footer-link:focus-visible {
-  color: var(--ink);
+  color: #fff;
 }
 .footer-link:hover::after,
 .footer-link:focus-visible::after {
   transform: scaleX(1);
   transform-origin: left;
 }
-/* "Explore" lists: compact index links with a small arrow that slides in. */
-.footer-index-link {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-  transition: color 200ms, transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+.footer-columns summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #fff;
 }
-.footer-index-link:hover,
-.footer-index-link:focus-visible {
-  color: var(--accent);
-  transform: translateX(3px);
+.footer-columns summary::-webkit-details-marker { display: none; }
+.footer-columns summary::before {
+  content: "";
+  width: 3px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--brand);
+}
+@media (max-width: 639px) {
+  .footer-columns details { border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+  .footer-columns details:first-child { border-top: 1px solid rgb(255 255 255 / 0.12); }
+  .footer-columns summary { justify-content: space-between; padding: 0.8rem 0; font-size: 0.9375rem; cursor: pointer; }
+  .footer-columns summary::before { display: none; }
+  .footer-columns summary::after { content: "+"; font-size: 1.25rem; font-weight: 400; line-height: 1; }
+  .footer-columns details[open] summary::after { content: "\2013"; }
+  .footer-columns ul { margin-top: 0; }
+}
+/* "Explore" rows: one line of short links split by thin rules; on phones the line scrolls sideways. */
+.footer-explore {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+.footer-explore li + li { border-left: 1px solid rgb(255 255 255 / 0.14); }
+.footer-explore li { padding: 0 0.75rem; }
+.footer-explore li:first-child { padding-left: 0; }
+.footer-explore a {
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--paper) 72%, transparent);
+  transition: color 200ms;
+}
+.footer-explore a:hover,
+.footer-explore a:focus-visible { color: #fff; }
+@media (max-width: 639px) {
+  .footer-explore { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .footer-explore::-webkit-scrollbar { display: none; }
 }
 /* Project brief: each question slides in from the side it came from. */
 @keyframes brief-in-right {
