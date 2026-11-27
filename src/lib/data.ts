@@ -2,6 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { ApiError, apiGet } from './api';
 import type {
+  CardInsight,
   CompanyProfile,
   CompanySummary,
   CountryFacet,
@@ -12,6 +13,7 @@ import type {
   PublicCompanyDetails,
   PostCard,
   PostKind,
+  RelatedPost,
   Review,
   Service,
   ServiceGroup,
@@ -58,11 +60,32 @@ export interface DirectoryQuery {
   page?: number;
 }
 
-export async function getCompanies(query: DirectoryQuery): Promise<Page<CompanySummary>> {
+/** Companies shown per page on the directory and location listings. */
+export const LISTING_PAGE_SIZE = 50;
+
+export async function getCompanies(query: DirectoryQuery, limit = 12): Promise<Page<CompanySummary>> {
   'use cache';
   cacheLife({ stale: 30, revalidate: 60, expire: 3_600 });
   cacheTag('companies');
-  return apiGet<Page<CompanySummary>>('/v1/companies', { ...query, limit: 12 });
+  return apiGet<Page<CompanySummary>>('/v1/companies', { ...query, limit });
+}
+
+/**
+ * Review-based highlights for the cards on one listing, in a single request. Cards still render
+ * without them, so a failed read only hides the extras.
+ */
+export async function getCardInsights(ids: string[]): Promise<Record<string, CardInsight>> {
+  'use cache';
+  cacheLife({ stale: 60, revalidate: 600, expire: 3_600 });
+  cacheTag('companies', 'reviews');
+  if (!ids.length) return {};
+  try {
+    const { items } = await apiGet<{ items: Record<string, CardInsight> }>('/v1/companies/card-insights', { ids: ids.slice(0, 60) });
+    return items;
+  } catch (error) {
+    console.error('Loading card insights failed', error);
+    return {};
+  }
 }
 
 /** Up to 50 companies of one place (the API's page limit), for the real-data facts on location pages. */
@@ -240,6 +263,33 @@ export async function getPost(slug: string): Promise<Post | null> {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
+}
+
+/** Published articles sharing a tag with a listing page (its service, place), best match first. Real posts only. */
+export async function getRelatedPosts(tags: string[], limit = 3): Promise<RelatedPost[]> {
+  'use cache';
+  cacheLife({ stale: 300, revalidate: 900, expire: 86_400 });
+  cacheTag('blog');
+  const wanted = tags.filter(Boolean).slice(0, 5);
+  if (!wanted.length) return [];
+  try {
+    const { items } = await apiGet<{ items: RelatedPost[] }>('/v1/blog-related', { tags: wanted.join(','), limit });
+    return items;
+  } catch (error) {
+    console.error('Loading related posts failed', error);
+    return [];
+  }
+}
+
+/**
+ * When listing ratings were last worked out: the moment this cached value was refreshed, on the same
+ * schedule as the place totals behind the page. Shown as "Ratings updated <day>" in IST.
+ */
+export async function getRatingsUpdatedAt(): Promise<string> {
+  'use cache';
+  cacheLife({ stale: 600, revalidate: 1_800, expire: 86_400 });
+  cacheTag('companies', 'reviews');
+  return new Date().toISOString();
 }
 
 export async function getSitemapPosts(): Promise<Array<{ slug: string; updatedAt: string }>> {
