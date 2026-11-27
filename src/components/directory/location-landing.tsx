@@ -1,23 +1,20 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
 import { Container } from '@/components/ui/container';
-import { Stars } from '@/components/ui/stars';
 import { countryName } from '@/lib/countries';
 import { CompanyCard } from '@/components/company/company-card';
-import { getService, getStateCompanies } from '@/lib/data';
+import { ListingBar } from '@/components/listing/listing-client';
+import { ListingBelow, ListingHero, ListingTabs } from '@/components/listing/listing-parts';
+import { getCardInsights, getRatingsUpdatedAt, getService, getStateCompanies, LISTING_PAGE_SIZE } from '@/lib/data';
 import { pageParam } from '@/lib/page-param';
 import { parseDirectoryParams } from '@/lib/directory';
-import { formatRating, pluralize } from '@/lib/format';
-import { findPlace, findStatePlace, placeName, placePath, placeUrl, relatedPlaces, stateLinks } from '@/lib/places';
+import { placeListing, placeSummary, type ListingContent } from '@/lib/listing';
+import { findPlace, findStatePlace, placeName, placePath, placeUrl, stateLinks } from '@/lib/places';
 import { SITE_URL } from '@/lib/site';
 import type { Service, ServicePlace } from '@/lib/types';
-import { DirectoryResults, DirectorySkeleton } from './directory-results';
-import { PlaceFacts } from './place-facts';
-import { ServiceGuide } from './service-guide';
+import { DirectoryResults, DirectorySkeleton, PageRange } from './directory-results';
 import { Pagination } from './pagination';
-import { PlaceLinks } from './place-links';
 import { HeroSkeleton } from '@/components/skeleton/public';
 
 export interface PlaceParams {
@@ -40,14 +37,7 @@ export function placeHeading(service: Service, place: ServicePlace): string {
   return `Best ${service.name} Companies in ${placeName(place)}`;
 }
 
-/** One sentence of real numbers about the place, used in the page intro and description. */
-export function placeSummary(service: Service, place: ServicePlace): string {
-  const where = place.city ? `${place.city}, ${countryName(place.countryCode)}` : countryName(place.countryCode);
-  const one = place.companies === 1;
-  const base = `${pluralize(place.companies, 'company', 'companies')} in ${where} ${one ? 'offers' : 'offer'} ${service.name.toLowerCase()}.`;
-  if (!place.reviews) return base;
-  return `${base} Clients rate ${one ? 'it' : 'them'} ${formatRating(place.rating)} out of 5 on average, across ${pluralize(place.reviews, 'published review')}.`;
-}
+export { placeSummary };
 
 export function LocationLanding({ params, searchParams }: { params: Promise<PlaceParams>; searchParams: SearchParams }) {
   return (
@@ -62,7 +52,7 @@ async function Landing({ params, searchParams }: { params: Promise<PlaceParams>;
   if (!resolved) notFound();
   const { service, place } = resolved;
   const country = { ...place, city: '', citySlug: '', kind: undefined };
-  const { state } = await stateLinks(service.slug, place);
+  const [{ state }, content, updatedAt] = await Promise.all([stateLinks(service.slug, place), placeListing(service, place), getRatingsUpdatedAt()]);
   const crumbs = [
     { name: 'Services', url: `${SITE_URL}/services` },
     { name: service.name, url: `${SITE_URL}/agencies/${service.slug}` },
@@ -70,88 +60,36 @@ async function Landing({ params, searchParams }: { params: Promise<PlaceParams>;
     ...(state ? [{ name: state.city, url: placeUrl(state) }] : []),
     ...(place.city ? [{ name: place.city, url: placeUrl(place) }] : []),
   ];
+  const where = placeName(place);
 
   return (
     <>
       <JsonLd data={breadcrumbLd(crumbs)} />
-      <section className="grain border-b border-line">
-        <Container className="py-12 lg:py-16">
-          <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
-            <ol className="flex flex-wrap items-center gap-y-1">
-              {crumbs.slice(0, -1).map((crumb) => (
-                <li key={crumb.url} className="flex items-center">
-                  <Link href={crumb.url.slice(SITE_URL.length)} className="hover:text-accent">
-                    {crumb.name}
-                  </Link>
-                  <span className="mx-2 text-line-strong" aria-hidden="true">
-                    /
-                  </span>
-                </li>
-              ))}
-              <li aria-current="page" className="text-ink">
-                {crumbs.at(-1)!.name}
-              </li>
-            </ol>
-          </nav>
-          <h1 className="mt-4 font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl">{placeHeading(service, place)}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-ink-soft">{placeSummary(service, place)}</p>
-          {place.reviews > 0 && (
-            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-1.5 text-sm ring-1 ring-line">
-              <span className="font-semibold text-ink">{formatRating(place.rating)}</span>
-              <Stars value={place.rating} size={14} />
-              <span className="text-ink-soft">{pluralize(place.reviews, 'review')}</span>
-            </p>
-          )}
-        </Container>
-      </section>
-      <Container className="py-10">
+      <ListingHero
+        crumbs={crumbs.map((crumb) => ({ name: crumb.name, href: crumb.url.slice(SITE_URL.length) }))}
+        lead={`Best ${service.name} companies in`}
+        place={where}
+        intro={content.intro}
+        stats={{ companies: place.companies, companiesLabel: `companies in ${where}`, reviews: place.reviews, rating: place.rating }}
+        updatedAt={updatedAt}
+        sealService={service.name}
+        sealWhere={where}
+      />
+      <Container className="pb-12">
         <Suspense fallback={<DirectorySkeleton />}>
-          <Results place={place} searchParams={searchParams} />
+          <Results place={place} searchParams={searchParams} content={content} />
         </Suspense>
-        <Suspense fallback={null}>
-          <PlaceFacts service={service} place={place} />
-        </Suspense>
-        <ServiceGuide service={service} where={placeName(place)} />
-        <Related service={service} place={place} />
+        <ListingBelow content={content} service={service.name} />
       </Container>
     </>
   );
 }
 
-async function Results({ place, searchParams }: { place: ServicePlace; searchParams: SearchParams }) {
-  if (place.kind === 'state') return <StateResults place={place} searchParams={searchParams} />;
+async function Results({ place, searchParams, content }: { place: ServicePlace; searchParams: SearchParams; content: ListingContent }) {
+  const tabs = (total: number) => <ListingTabs content={content} total={total} hasPosts={content.posts.length > 0} />;
+  if (place.kind === 'state') return <StateResults place={place} searchParams={searchParams} tabs={tabs} />;
   const query = { ...parseDirectoryParams(await searchParams, place.service), country: place.countryCode, city: place.city || undefined };
-  return <DirectoryResults query={query} basePath={placePath(place)} fixed={['service', 'country', 'city']} />;
-}
-
-async function Related({ service, place }: { service: Service; place: ServicePlace }) {
-  const where = placeName(place);
-  const states = await stateLinks(service.slug, place);
-  if (place.kind === 'state') {
-    return (
-      <>
-        <PlaceLinks title={`${service.name} companies by city in ${where}`} places={states.cities} label={(p) => `${service.name} in ${p.city}`} />
-        <PlaceLinks title={`Other services in ${where}`} places={states.otherServices} label={(p) => `${p.serviceName} in ${p.city}`} />
-        <PlaceLinks title={`${service.name} in other states`} places={states.otherStates} label={(p) => `${service.name} in ${p.city}`} />
-      </>
-    );
-  }
-  const related = await relatedPlaces(service.slug, place);
-  return (
-    <>
-      {states.state && (
-        <PlaceLinks title={`${service.name} across ${states.state.city}`} places={[states.state]} label={(p) => `All ${service.name} companies in ${p.city}`} />
-      )}
-      <PlaceLinks title={`${service.name} companies by state`} places={states.otherStates} label={(p) => `${service.name} in ${p.city}`} />
-      <PlaceLinks
-        title={place.city ? `${service.name} in other cities of ${countryName(place.countryCode)}` : `${service.name} companies by city`}
-        places={related.cities}
-        label={(p) => `${service.name} in ${p.city}`}
-      />
-      <PlaceLinks title={`Other services in ${where}`} places={related.services} label={(p) => `${p.serviceName} in ${placeName(p)}`} />
-      <PlaceLinks title={`${service.name} in other countries`} places={related.countries} label={(p) => `${service.name} in ${placeName(p)}`} />
-    </>
-  );
+  return <DirectoryResults query={query} basePath={placePath(place)} fixed={['service', 'country', 'city']} tabs={tabs} />;
 }
 
 function LandingSkeleton() {
@@ -168,9 +106,10 @@ function LandingSkeleton() {
 
 
 /** State pages list companies from the state endpoint, with plain pagination (the filter bar works per city or country). */
-async function StateResults({ place, searchParams }: { place: ServicePlace; searchParams: SearchParams }) {
-  const page = await getStateCompanies({ state: place.citySlug, service: place.service, page: pageParam((await searchParams).page) });
+async function StateResults({ place, searchParams, tabs }: { place: ServicePlace; searchParams: SearchParams; tabs: (total: number) => ReactNode }) {
+  const page = await getStateCompanies({ state: place.citySlug, service: place.service, page: pageParam((await searchParams).page), limit: LISTING_PAGE_SIZE });
   const base = placePath(place);
+  const insights = await getCardInsights(page.items.map((company) => company.id));
   return (
     <>
       {page.page === 1 && page.items.length > 0 && (
@@ -182,13 +121,20 @@ async function StateResults({ place, searchParams }: { place: ServicePlace; sear
           }}
         />
       )}
-      <p className="text-sm text-ink-soft">{pluralize(page.total, 'company', 'companies')} found</p>
-      <div className="mt-4 grid gap-5">
+      <ListingBar tabs={tabs(page.total)}>
+        <p className="rounded-[1.375rem] border border-line bg-surface px-4 py-3 text-[13px] text-ink-faint" aria-live="polite">
+          <b className="mr-1 font-display text-[17px] font-semibold text-ink">{page.total.toLocaleString('en-IN')}</b>
+          {page.total === 1 ? 'company found' : 'companies found'}
+        </p>
+      </ListingBar>
+      <span id="companies" className="listing-anchor block" aria-hidden="true" />
+      <div className="mt-3 grid gap-5">
         {page.items.map((company) => (
-          <CompanyCard key={company.id} company={company} highlightService={place.service} />
+          <CompanyCard key={company.id} company={company} highlightService={place.service} insights={insights[company.id]} />
         ))}
       </div>
       <Pagination page={page.page} totalPages={page.totalPages} hrefFor={(target) => (target > 1 ? `${base}?page=${target}` : base)} />
+      <PageRange page={page.page} limit={page.limit} shown={page.items.length} total={page.total} />
     </>
   );
 }
