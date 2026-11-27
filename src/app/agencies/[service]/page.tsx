@@ -1,19 +1,18 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { DirectoryResults, DirectorySkeleton } from '@/components/directory/directory-results';
-import { PlaceLinks } from '@/components/directory/place-links';
+import { ListingBelow, ListingHero, ListingTabs } from '@/components/listing/listing-parts';
 import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
 import { Container } from '@/components/ui/container';
-import { getService, getServiceGroups } from '@/lib/data';
+import { getRatingsUpdatedAt, getService, getServiceGroups } from '@/lib/data';
 import { parseDirectoryParams } from '@/lib/directory';
+import { serviceListing, type ListingContent } from '@/lib/listing';
 import { pagedCanonical } from '@/lib/page-param';
-import { getStatePlaces, listedServices, placeName, relatedPlaces } from '@/lib/places';
+import { findPlace, listedServices } from '@/lib/places';
 import { INDEX, NOINDEX } from '@/lib/robots';
 import { SITE_URL } from '@/lib/site';
 import { MAX_DESCRIPTION } from '@/lib/seo-text';
-import { ServiceGuide } from '@/components/directory/service-guide';
 import { HeroSkeleton } from '@/components/skeleton/public';
 
 export async function generateStaticParams() {
@@ -43,27 +42,18 @@ function fitDescription(base: string, endings: string[]): string {
 
 export default function ServiceDirectoryPage({ params, searchParams }: PageProps<'/agencies/[service]'>) {
   return (
-    <>
-      <Suspense fallback={<HeaderShell />}>
-        <Header params={params} />
-      </Suspense>
-      <Container className="py-10">
-        <Suspense fallback={<DirectorySkeleton />}>
-          <Results params={params} searchParams={searchParams} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Locations params={params} />
-        </Suspense>
-      </Container>
-    </>
+    <Suspense fallback={<ListingSkeleton />}>
+      <ServiceListing params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function Header({ params }: Pick<PageProps<'/agencies/[service]'>, 'params'>) {
+async function ServiceListing({ params, searchParams }: PageProps<'/agencies/[service]'>) {
   const service = await getService((await params).service);
   if (!service) notFound();
+  const [content, india, updatedAt] = await Promise.all([serviceListing(service), findPlace(service.slug, 'india'), getRatingsUpdatedAt()]);
   return (
-    <section className="grain border-b border-line">
+    <>
       <JsonLd
         data={breadcrumbLd([
           { name: 'Services', url: `${SITE_URL}/services` },
@@ -71,53 +61,48 @@ async function Header({ params }: Pick<PageProps<'/agencies/[service]'>, 'params
           { name: service.name, url: `${SITE_URL}/agencies/${service.slug}` },
         ])}
       />
-      <Container className="py-12 lg:py-16">
-        <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
-          <Link href="/services" className="hover:text-accent">
-            Services
-          </Link>
-          <span className="mx-2 text-line-strong">/</span>
-          <Link href={`/services#${service.groupSlug}`} className="hover:text-accent">
-            {service.group}
-          </Link>
-        </nav>
-        <h1 className="mt-4 font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl">
-          Best {service.name} companies in India
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-ink-soft">
-          {service.description} Every rating below comes from client reviews our team read and approved, so you can compare on what past clients
-          actually experienced.
-        </p>
+      <ListingHero
+        crumbs={[
+          { name: 'Services', href: '/services' },
+          { name: service.group, href: `/services#${service.groupSlug}` },
+          { name: service.name, href: `/agencies/${service.slug}` },
+        ]}
+        lead={`Best ${service.name} companies in`}
+        place="India"
+        intro={content.intro}
+        stats={{ companies: india?.companies ?? 0, companiesLabel: 'companies in India', reviews: india?.reviews ?? 0, rating: india?.rating ?? 0 }}
+        updatedAt={updatedAt}
+        sealService={service.name}
+        sealWhere="India"
+      />
+      <Container className="pb-12">
+        <Suspense fallback={<DirectorySkeleton />}>
+          <Results service={service.slug} searchParams={searchParams} content={content} />
+        </Suspense>
+        <ListingBelow content={content} service={service.name} />
       </Container>
-    </section>
+    </>
   );
 }
 
-function HeaderShell() {
-  return <HeroSkeleton />;
-}
-
-async function Results({ params, searchParams }: PageProps<'/agencies/[service]'>) {
-  const { service } = await params;
+async function Results({ service, searchParams, content }: { service: string; searchParams: PageProps<'/agencies/[service]'>['searchParams']; content: ListingContent }) {
   const query = parseDirectoryParams(await searchParams, service);
-  return <DirectoryResults query={query} basePath={`/agencies/${service}`} />;
+  return (
+    <DirectoryResults
+      query={query}
+      basePath={`/agencies/${service}`}
+      tabs={(total) => <ListingTabs content={content} total={total} hasPosts={content.posts.length > 0} />}
+    />
+  );
 }
 
-/** Links to this service's country and city pages, busiest first. */
-async function Locations({ params }: Pick<PageProps<'/agencies/[service]'>, 'params'>) {
-  const service = await getService((await params).service);
-  if (!service) return null;
-  const [{ countries, cities }, states] = await Promise.all([relatedPlaces(service.slug), getStatePlaces()]);
+function ListingSkeleton() {
   return (
-    <>
-      <ServiceGuide service={service} where="India" />
-      <PlaceLinks title={`${service.name} companies by country`} places={countries} label={(p) => `${service.name} in ${placeName(p)}`} />
-      <PlaceLinks
-        title={`${service.name} companies by state in India`}
-        places={states.filter((p) => p.service === service.slug).slice(0, 36)}
-        label={(p) => `${service.name} in ${p.city}`}
-      />
-      <PlaceLinks title={`${service.name} companies by city`} places={cities} label={(p) => `${service.name} in ${p.city}`} />
-    </>
+    <div className="min-h-dvh">
+      <HeroSkeleton />
+      <Container className="py-10">
+        <DirectorySkeleton />
+      </Container>
+    </div>
   );
 }

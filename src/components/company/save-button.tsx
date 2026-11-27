@@ -37,7 +37,7 @@ function subscribe(listener: () => void) {
 
 const SERVER_STATE: ShortlistState = { signedIn: null, slugs: new Set() };
 
-export function SaveButton({ slug, name, variant = 'icon' }: { slug: string; name: string; variant?: 'icon' | 'button' }) {
+export function SaveButton({ slug, name, variant = 'icon' }: { slug: string; name: string; variant?: 'icon' | 'button' | 'card' }) {
   const current = useSyncExternalStore(subscribe, () => state, () => SERVER_STATE);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
@@ -109,11 +109,18 @@ export function SaveButton({ slug, name, variant = 'icon' }: { slug: string; nam
       aria-pressed={saved}
       aria-label={label}
       title={saved ? 'Saved to your shortlist' : 'Save to shortlist'}
-      className={`relative z-10 grid size-9 cursor-pointer place-items-center rounded-full border transition-colors disabled:opacity-60 ${
-        saved ? 'border-brand/30 bg-brand/8 text-brand' : 'border-line bg-surface text-ink-faint hover:border-ink/30 hover:text-brand'
+      className={`relative z-10 grid shrink-0 cursor-pointer place-items-center border transition-colors disabled:opacity-60 ${
+        variant === 'card' ? 'size-[42px] rounded-xl' : 'size-9 rounded-full'
+      } ${
+        saved
+          ? 'border-brand/30 bg-brand/8 text-brand'
+          : `${variant === 'card' ? 'border-line-strong' : 'border-line'} bg-surface text-ink-faint hover:border-brand hover:text-brand`
       }`}
     >
-      <Heart className={`size-4 transition-transform ${saved ? 'scale-110 fill-current' : ''}`} aria-hidden="true" />
+      <Heart
+        className={`transition-transform duration-300 ${variant === 'card' ? 'size-[18px]' : 'size-4'} ${saved ? 'scale-110 fill-current motion-safe:animate-[heart-pop_.45s_ease]' : ''}`}
+        aria-hidden="true"
+      />
     </button>
   );
 }
