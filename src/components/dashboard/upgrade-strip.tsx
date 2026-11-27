@@ -5,7 +5,7 @@ import { istYear, sealArt, toSvg } from '@/lib/badges/art';
 import { soraText } from '@/lib/badges/text';
 import { getPlanPrices } from '@/lib/data';
 import { myVerifyStage, PLAN_PAGE, STAGE_COPY } from '@/lib/verification-stage';
-import { formatPrice } from '@/lib/verified-plan';
+import { FREE_BRIEFS, formatPrice } from '@/lib/verified-plan';
 
 let badge: { year: number; src: string } | null = null;
 function badgeSrc(): string {
@@ -42,6 +42,7 @@ export async function UpgradeStrip({ company }: { company: { verified: boolean; 
   const points = [
     'Verified badge on your profile, in listings and on your own website',
     'Listed above companies that are not verified',
+    `Unlimited project briefs (free profiles get ${FREE_BRIEFS})`,
     `${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year, GST included`,
   ];
   return (

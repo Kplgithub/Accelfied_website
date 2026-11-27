@@ -179,6 +179,20 @@ export interface Lead {
   status: string;
   conversationId: string | null;
   createdAt: string;
+  /** Company view: a free company past its free briefs sees only the service, budget and start. */
+  locked?: boolean;
+  /** Company view: the client's email and phone come only with the Verified plan. */
+  contactHidden?: boolean;
+}
+
+/** How many free project briefs the signed-in company has left. */
+export interface BriefAccess {
+  paid: boolean;
+  freeLimit: number;
+  used: number;
+  remaining: number;
+  /** Briefs saved for the company that open once it joins the Verified plan. */
+  locked: number;
 }
 
 export interface SentLead extends Lead {
@@ -356,6 +370,8 @@ export interface Conversation {
   lastSenderRole: SenderRole;
   unread: number;
   fromBrief: boolean;
+  /** Company side: the brief behind it waits for the Verified plan, so replies are closed. */
+  locked?: boolean;
 }
 
 export interface ChatMessage {
@@ -363,6 +379,8 @@ export interface ChatMessage {
   senderRole: SenderRole;
   mine: boolean;
   body: string;
+  /** A brief the company can read only on the Verified plan. */
+  locked?: boolean;
   createdAt: string;
 }
 

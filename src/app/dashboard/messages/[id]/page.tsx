@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -78,7 +78,22 @@ export default async function ConversationPage({ params, searchParams }: PagePro
         {!cursor && <ScrollToEnd marker={last} />}
       </section>
       <div className="rounded-b-[var(--radius-card)] border border-line bg-surface p-3 sm:p-4">
-        <ReplyForm conversationId={conversation.id} placeholder={`Write to ${otherName}…`} />
+        {conversation.locked && !asClient ? (
+          <div className="flex flex-col gap-3 px-2 py-1 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-start gap-2 text-[15px] text-ink-soft">
+              <Lock className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+              You have used your free briefs. Join the Verified plan to read this brief and reply to {otherName}.
+            </p>
+            <Link
+              href="/dashboard/company/verified"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand-strong"
+            >
+              Get unlimited briefs
+            </Link>
+          </div>
+        ) : (
+          <ReplyForm conversationId={conversation.id} placeholder={`Write to ${otherName}…`} />
+        )}
       </div>
       <p className="mt-3 text-[13px] text-ink-faint">
         {asClient

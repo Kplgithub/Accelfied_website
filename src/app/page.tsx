@@ -28,11 +28,11 @@ import { ButtonLink } from '@/components/ui/button';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Container } from '@/components/ui/container';
 import { Stars } from '@/components/ui/stars';
-import { getPosts, getRecentReviews, getServiceGroups, getSiteSettings, getTeamPicks, type RecentReview } from '@/lib/data';
+import { getPlanPrices, getPosts, getRecentReviews, getServiceGroups, getSiteSettings, getTeamPicks, type LivePlanPrices, type RecentReview } from '@/lib/data';
 import { formatDate, formatRating } from '@/lib/format';
 import { getHomeShowcase } from '@/lib/home-showcase';
 import { SITE_URL } from '@/lib/site';
-import { formatPrice, VERIFIED_PLAN } from '@/lib/verified-plan';
+import { formatPrice } from '@/lib/verified-plan';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getSiteSettings();
@@ -76,6 +76,7 @@ export default async function HomePage() {
     getPosts({ limit: 3 }),
     getHomeShowcase(),
   ]);
+  const FAQ = homeFaq(await getPlanPrices());
   const services = groups.flatMap((group) => group.services);
   const popular = services.filter((service) => service.popular);
 
@@ -441,7 +442,8 @@ export default async function HomePage() {
   );
 }
 
-const FAQ = [
+/** Prices come from the live plan prices set in admin. */
+const homeFaq = (prices: LivePlanPrices) => [
   { q: 'Is Accelfied free for businesses that want to hire?', a: 'Yes, completely. Searching, comparing, sending briefs and writing reviews cost nothing.' },
   {
     q: 'Which cities and states in India do you cover?',
@@ -469,7 +471,7 @@ const FAQ = [
   },
   {
     q: 'What does the Verified plan cost?',
-    a: `${formatPrice(VERIFIED_PLAN.monthly)} a month or ${formatPrice(VERIFIED_PLAN.yearly)} a year by autopay, GST included. It adds the Verified badge, a place above other companies, unlimited reviews, promotion by our team, a blog about your company and a published interview.`,
+    a: `${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year by autopay, GST included. It adds the Verified badge, a place above other companies, unlimited project briefs with client contact details, promotion by our team, a blog about your company and a published interview.`,
   },
   { q: 'Can I sign in with Google or LinkedIn?', a: 'Yes. You can join or log in with Google, LinkedIn or your work email and a password.' },
 ];

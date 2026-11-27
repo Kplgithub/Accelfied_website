@@ -29,15 +29,31 @@ export const formatMoney = (minor: number, currency = 'USD') =>
 /** true = included, false = not included, string = what you get. */
 type Cell = boolean | string;
 
+/** Briefs a free profile can read in full, in total. Must match FREE_BRIEFS in the API. */
+export const FREE_BRIEFS = 5;
+
+/**
+ * Only what is built and actually switched on or off by the plan. Keep it that way:
+ * a perk goes in this table once it works.
+ */
 export const PLAN_COMPARISON: Array<{ title: string; rows: Array<{ label: string; free: Cell; verified: Cell }> }> = [
   {
     title: 'Core features',
     rows: [
       { label: 'Company profile with services, rates and locations', free: true, verified: true },
-      { label: 'Client reviews', free: true, verified: true },
+      { label: 'Client reviews, checked by our team', free: true, verified: true },
       { label: 'Portfolio of past work', free: true, verified: true },
-      { label: 'Project requests from clients', free: true, verified: true },
-      { label: 'Basic profile analytics', free: true, verified: true },
+      { label: 'Featured client review at the top of your profile', free: true, verified: true },
+      { label: 'Social media links on your profile', free: true, verified: true },
+      { label: 'Profile analytics', free: true, verified: true },
+      { label: 'Messages with clients', free: true, verified: true },
+    ],
+  },
+  {
+    title: 'Project briefs from clients',
+    rows: [
+      { label: 'Project briefs you can read and reply to', free: `${FREE_BRIEFS} in total`, verified: 'Unlimited' },
+      { label: 'Client email and phone on every brief', free: false, verified: true },
     ],
   },
   {
@@ -47,12 +63,7 @@ export const PLAN_COMPARISON: Array<{ title: string; rows: Array<{ label: string
       { label: 'Verified badge on your profile and in listings', free: false, verified: true },
       { label: 'Listed above companies that are not verified', free: false, verified: true },
       { label: 'Premier Verified badge once you have 10+ reviews averaging 4.5', free: false, verified: true },
-      { label: 'Link to your website from directory pages', free: false, verified: true },
-      { label: 'Featured client review', free: false, verified: 'Your choice' },
-      { label: 'Number of reviews shown', free: 'Up to 5', verified: 'Unlimited' },
-      { label: 'Custom profile address', free: false, verified: true },
-      { label: 'Advanced analytics', free: false, verified: true },
-      { label: 'Social media links on your profile', free: false, verified: true },
+      { label: 'Badge and banners for your own website', free: false, verified: true },
     ],
   },
   {

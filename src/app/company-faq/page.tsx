@@ -4,7 +4,8 @@ import { FaqBrowser } from '@/components/faq/faq-browser';
 import { JsonLd } from '@/components/seo/json-ld';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
-import { COMPANY_FAQ } from '@/lib/company-faq';
+import { companyFaq } from '@/lib/company-faq';
+import { getPlanPrices } from '@/lib/data';
 
 export const metadata: Metadata = {
   title: 'Help for agencies and IT companies',
@@ -12,18 +13,19 @@ export const metadata: Metadata = {
   alternates: { canonical: '/company-faq' },
 };
 
-const faqLd = {
+const faqLd = (topics: ReturnType<typeof companyFaq>) => ({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: COMPANY_FAQ.flatMap((topic) =>
+  mainEntity: topics.flatMap((topic) =>
     topic.items.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
   ),
-};
+});
 
-export default function CompanyFaqPage() {
+export default async function CompanyFaqPage() {
+  const topics = companyFaq(await getPlanPrices());
   return (
     <>
-      <JsonLd data={faqLd} />
+      <JsonLd data={faqLd(topics)} />
       <section className="grain border-b border-line">
         <Container className="grid items-center gap-10 py-14 lg:grid-cols-[1.1fr_1fr] lg:py-20">
           <div>
@@ -48,7 +50,7 @@ export default function CompanyFaqPage() {
         </Container>
       </section>
       <Container className="py-12 lg:py-16">
-        <FaqBrowser topics={COMPANY_FAQ} />
+        <FaqBrowser topics={topics} />
         <div className="mt-16 flex flex-col items-start justify-between gap-5 rounded-[var(--radius-card)] bg-night p-8 text-white sm:flex-row sm:items-center sm:p-10">
           <div>
             <h2 className="font-display text-2xl font-semibold">Still have a question?</h2>
