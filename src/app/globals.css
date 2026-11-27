@@ -588,3 +588,184 @@ body:has([data-app-page]) [data-public-extra] { display: none; }
   .mobile-rail::-webkit-scrollbar { display: none; }
   .mobile-rail > * { flex: 0 0 82%; scroll-snap-align: start; }
 }
+
+/*
+ * Homepage "Tell us your project" match panel (components/home/hero-match.tsx).
+ * Glass card with a slow light running round its border, a typing caret, step spinners
+ * and cards that slide in. Everything stops under prefers-reduced-motion (rule above).
+ */
+@property --match-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.match-desk {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 60px -30px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(10px);
+  isolation: isolate;
+}
+.match-desk::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--match-angle), transparent 0 70%, var(--accent-soft) 80%, var(--brand) 88%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: match-orbit 6s linear infinite;
+  pointer-events: none;
+}
+@keyframes match-orbit {
+  to {
+    --match-angle: 360deg;
+  }
+}
+.match-spark {
+  background: linear-gradient(135deg, var(--brand), #e4685f);
+  box-shadow: 0 6px 18px -6px var(--brand);
+}
+.match-spark svg {
+  animation: match-twinkle 2.4s ease-in-out infinite;
+}
+@keyframes match-twinkle {
+  50% {
+    transform: scale(0.82) rotate(18deg);
+  }
+}
+.match-sheen {
+  background: linear-gradient(90deg, #fff, var(--accent-soft) 45%, #f3a39d, #fff);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: match-sheen 4s linear infinite;
+}
+@keyframes match-sheen {
+  to {
+    background-position: -200% 0;
+  }
+}
+.match-badge {
+  background: linear-gradient(135deg, var(--accent), var(--brand));
+  box-shadow: 0 6px 18px -8px var(--brand);
+}
+.match-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #fff;
+  animation: match-ping 1.6s infinite;
+}
+@keyframes match-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.7);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgb(255 255 255 / 0);
+  }
+}
+.match-prompt {
+  background: rgb(10 30 38 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  transition: box-shadow 0.2s;
+}
+.match-prompt:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent-soft), 0 0 0 4px rgb(140 203 226 / 0.15);
+}
+.match-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -3px;
+  background: var(--accent-soft);
+  animation: match-blink 1s steps(1) infinite;
+}
+@keyframes match-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.match-chip {
+  background: rgb(140 203 226 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(140 203 226 / 0.25);
+  animation: rise 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* Keeps the panel's height steady while the steps and the results swap. */
+.match-stage {
+  min-height: 226px;
+}
+.match-steps {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  animation: rise 300ms ease both;
+}
+.match-spin,
+.match-step.is-on {
+  border-radius: 9999px;
+  border: 2px solid rgb(140 203 226 / 0.25);
+  border-top-color: var(--accent-soft);
+  animation: match-rotate 0.8s linear infinite;
+}
+.match-spin {
+  width: 18px;
+  height: 18px;
+}
+.match-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 1.5px solid rgb(255 255 255 / 0.2);
+}
+.match-step.is-done {
+  border: 0;
+  background: var(--accent);
+}
+.match-step.is-done::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+@keyframes match-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.match-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft), var(--brand));
+  transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.match-card {
+  opacity: 0;
+  transform: translateX(18px);
+  transition: opacity 0.45s, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.match-card.is-in {
+  opacity: 1;
+  transform: none;
+}
+.match-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  transition: width 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+}
+.match-card.is-in .match-bar i {
+  width: var(--w);
+}
