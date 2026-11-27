@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { CompanyCard } from '@/components/company/company-card';
 import { Bullets, DataTable, FaqList, LandingHero, MoreGuides, QuoteCta, Sections, ServiceLinks } from '@/components/landing/landing-parts';
 import { Container } from '@/components/ui/container';
-import { getCompanies } from '@/lib/data';
+import { getCardInsights, getCompanies } from '@/lib/data';
 import { pluralize } from '@/lib/format';
 import { INDUSTRY_PAGES, getIndustryPage } from '@/lib/landing/industries';
 import { landingMetadata } from '@/lib/landing/metadata';
@@ -72,6 +72,7 @@ async function Industry({ params }: Pick<PageProps<'/industries/[slug]'>, 'param
 /** Real companies in India that list this industry on their profile, highest rated first. */
 async function Companies({ page }: { page: IndustryPage }) {
   const result = await getCompanies({ industry: page.industry, country: 'IN', sort: 'rating' });
+  const insights = await getCardInsights(result.items.map((company) => company.id));
   const all = `/agencies?industry=${encodeURIComponent(page.industry)}&country=IN`;
   return (
     <section>
@@ -83,7 +84,7 @@ async function Companies({ page }: { page: IndustryPage }) {
           </p>
           <div className="mt-6 space-y-4">
             {result.items.map((company) => (
-              <CompanyCard key={company.id} company={company} highlightService={page.services[0]} />
+              <CompanyCard key={company.id} company={company} highlightService={page.services[0]} insights={insights[company.id]} />
             ))}
           </div>
           {result.total > result.items.length && (
