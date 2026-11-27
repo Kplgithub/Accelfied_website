@@ -1,4 +1,5 @@
-import { formatPrice, SPONSORED_PLACE, VERIFIED_PLAN } from './verified-plan';
+import type { LivePlanPrices } from './data';
+import { FREE_BRIEFS, formatPrice, SPONSORED_PLACE } from './verified-plan';
 
 export interface FaqItem {
   q: string;
@@ -11,18 +12,21 @@ export interface FaqTopic {
   items: FaqItem[];
 }
 
-const PRICE = formatPrice(VERIFIED_PLAN.monthly);
-const YEARLY = formatPrice(VERIFIED_PLAN.yearly);
-
-/** Questions agencies and service companies ask most, grouped the way the dashboard is. */
-export const COMPANY_FAQ: FaqTopic[] = [
+/**
+ * Questions agencies and service companies ask most, grouped the way the dashboard is.
+ * Prices come from the live plan prices (set in admin), never typed in here.
+ */
+export function companyFaq(prices: LivePlanPrices): FaqTopic[] {
+  const PRICE = formatPrice(prices.monthly);
+  const YEARLY = formatPrice(prices.yearly);
+  return [
   {
     id: 'getting-started',
     title: 'Getting started',
     items: [
       {
         q: 'Is it free to list my company?',
-        a: 'Yes. Creating your profile, collecting reviews and receiving project briefs from clients is free. Paid plans only add extra visibility.',
+        a: `Yes. Creating your profile, collecting reviews and your first ${FREE_BRIEFS} project briefs from clients are free. The Verified plan adds unlimited briefs, the Verified badge and a higher place in lists.`,
       },
       {
         q: 'How do I list my company?',
@@ -100,7 +104,7 @@ export const COMPANY_FAQ: FaqTopic[] = [
       },
       {
         q: 'Do I pay for leads?',
-        a: 'No. Briefs and quote requests are free to receive and reply to.',
+        a: `No. A free profile gets ${FREE_BRIEFS} project briefs in total, in full, and you reply to them in Messages. After that, new briefs are still saved and emailed to you, but locked: the Verified plan (${PRICE} a month or ${YEARLY} a year) opens every brief and shows the client’s email and phone.`,
       },
       {
         q: 'How can I get more briefs?',
@@ -114,7 +118,7 @@ export const COMPANY_FAQ: FaqTopic[] = [
     items: [
       {
         q: 'What does Verified give me?',
-        a: `Our team checks your business and you get the Verified badge, a higher place in lists and a feature blog post written by our team. It costs ${PRICE} a month or ${YEARLY} a year, GST included.`,
+        a: `Our team checks your business and you get the Verified badge, a higher place in lists, unlimited project briefs with client contact details and a feature blog post written by our team. It costs ${PRICE} a month or ${YEARLY} a year, GST included.`,
       },
       {
         q: 'What is Premier Verified?',
@@ -122,7 +126,7 @@ export const COMPANY_FAQ: FaqTopic[] = [
       },
       {
         q: 'What is a sponsored place?',
-        a: `A labelled spot at the top of one directory page for ${formatPrice(SPONSORED_PLACE.monthly)} a month. Each page has only ${SPONSORED_PLACE.perPage} places.`,
+        a: `A labelled spot at the top of one directory page for ${formatPrice(prices.sponsorMonthly)} a month. Each page has only ${SPONSORED_PLACE.perPage} places.`,
       },
       {
         q: 'Can I cancel?',
@@ -131,3 +135,4 @@ export const COMPANY_FAQ: FaqTopic[] = [
     ],
   },
 ];
+}

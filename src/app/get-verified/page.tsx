@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const prices = await getPlanPrices();
   return withSeo('getVerified', {
     title: 'Get Verified',
-    description: `Get verified on Accelfied: the Verified badge, a place above other companies, unlimited reviews and promotion by our team, for ${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year.`,
+    description: `Get verified on Accelfied: the Verified badge, a place above other companies, unlimited project briefs and promotion by our team, for ${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year.`,
     alternates: { canonical: '/get-verified' },
   });
 }
@@ -358,7 +358,7 @@ function PlanCell({ value }: { value: boolean | string }) {
 const buildFaq = (PRICE: string, YEARLY: string, SAVING: string, SPONSOR_PRICE: string) => [
   {
     q: 'What is the Verified plan?',
-    a: 'A paid plan for companies. Our team checks your business, and you get the Verified badge, a place above other companies, unlimited reviews and promotion by our team.',
+    a: 'A paid plan for companies. Our team checks your business, and you get the Verified badge, a place above other companies, unlimited project briefs with client contact details and promotion by our team.',
   },
   { q: 'Who should join?', a: 'Any agency, studio or service firm listed on Accelfied that wants more clients to trust and find it.' },
   {

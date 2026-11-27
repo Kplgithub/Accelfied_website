@@ -4,6 +4,7 @@ import { requireUser } from './session';
 import type {
   AuthoredReview,
   Billing,
+  BriefAccess,
   CompanyAnalytics,
   CompanyClaim,
   CompanyDetails,
@@ -36,6 +37,16 @@ export async function getMyCompany(returnTo: string): Promise<OwnedCompany | nul
 export async function getMyCompanyLeads(returnTo: string, page = 1): Promise<Page<Lead>> {
   const { token } = await requireUser(returnTo);
   return apiPrivateGet<Page<Lead>>('/v1/me/company/leads', token, { page, limit: 10 });
+}
+
+/** Free briefs used and left; null if the API could not say, so the page shows no count rather than a wrong one. */
+export async function getMyBriefAccess(returnTo: string): Promise<BriefAccess | null> {
+  const { token } = await requireUser(returnTo);
+  try {
+    return await apiPrivateGet<BriefAccess>('/v1/me/company/brief-access', token);
+  } catch {
+    return null;
+  }
 }
 
 export async function getMyCompanyReviews(returnTo: string, page = 1): Promise<Page<OwnedReview>> {

@@ -83,8 +83,8 @@ async function Nav() {
           { href: '/dashboard/company', label: 'Edit profile', icon: 'edit' },
           { href: '/dashboard/company/reviews', label: 'Client reviews', icon: 'reviews', prefix: true },
           messages,
-          // Project requests open once the company is Verified.
-          ...(company.verified ? [{ href: '/dashboard/company/requests', label: 'Project requests', icon: 'requests' } as const] : []),
+          // Free companies get 5 full briefs, Verified ones unlimited.
+          { href: '/dashboard/company/requests', label: 'Project requests', icon: 'requests' },
         ],
       },
       {

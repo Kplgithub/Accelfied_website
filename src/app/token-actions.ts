@@ -32,3 +32,7 @@ export async function confirmClaim(_prev: FormState, form: FormData): Promise<Fo
 export async function unsubscribeInvite(_prev: FormState, form: FormData): Promise<FormState> {
   return confirm('/v1/company-invites/unsubscribe', form, 'Done. We will not send you any more invitation emails.');
 }
+
+export async function stopPlanReminders(_prev: FormState, form: FormData): Promise<FormState> {
+  return confirm('/v1/checkout-reminders/unsubscribe', form, 'Done. We will not send you any more Verified plan reminders.');
+}

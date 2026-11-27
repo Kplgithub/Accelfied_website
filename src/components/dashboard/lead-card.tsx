@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate } from '@/lib/format';
 import { budgetLabel, timelineLabel } from '@/lib/labels';
@@ -34,7 +35,22 @@ export function LeadCard({ lead, view }: { lead: Lead | SentLead; view: 'client'
         </div>
         <StatusPill status={lead.status} />
       </div>
-      <p className="mt-4 line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{lead.description}</p>
+      {view === 'company' && lead.locked ? (
+        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-dashed border-line-strong bg-paper px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5 text-[15px] text-ink-soft">
+            <Lock className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+            You have used your free briefs. This one is saved for you: join the Verified plan to read it and reply.
+          </p>
+          <Link
+            href="/dashboard/company/verified"
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand-strong"
+          >
+            Unlock with Verified
+          </Link>
+        </div>
+      ) : (
+        <p className="mt-4 line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{lead.description}</p>
+      )}
       <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div>
           <dt className="inline text-ink-faint">Budget </dt>
@@ -56,17 +72,27 @@ export function LeadCard({ lead, view }: { lead: Lead | SentLead; view: 'client'
           </Link>
         </div>
       )}
-      {view === 'company' && (
+      {view === 'company' && !lead.locked && (
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-4 text-sm">
           {lead.conversationId && (
             <Link href={`/dashboard/messages/${lead.conversationId}`} className="font-semibold text-brand underline-offset-4 hover:underline">
               Reply in Messages
             </Link>
           )}
-          <a href={`mailto:${lead.contact.email}`} className="font-medium text-accent underline-offset-4 hover:underline">
-            {lead.contact.email}
-          </a>
-          {lead.contact.phone && (
+          {lead.contactHidden ? (
+            <span className="inline-flex items-center gap-1.5 text-ink-soft">
+              <Lock className="size-3.5" aria-hidden="true" />
+              Client email and phone come with the{' '}
+              <Link href="/dashboard/company/verified" className="font-medium text-accent underline-offset-4 hover:underline">
+                Verified plan
+              </Link>
+            </span>
+          ) : (
+            <a href={`mailto:${lead.contact.email}`} className="font-medium text-accent underline-offset-4 hover:underline">
+              {lead.contact.email}
+            </a>
+          )}
+          {!lead.contactHidden && lead.contact.phone && (
             <a href={`tel:${lead.contact.phone.replace(/\s+/g, '')}`} className="font-medium text-accent underline-offset-4 hover:underline">
               {lead.contact.phone}
             </a>
