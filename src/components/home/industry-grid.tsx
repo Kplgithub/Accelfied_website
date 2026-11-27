@@ -1,76 +1,45 @@
-import {
-  ArrowUpRight,
-  Banknote,
-  BedDouble,
-  Briefcase,
-  Car,
-  Cpu,
-  Factory,
-  Gamepad2,
-  GraduationCap,
-  HandHeart,
-  HeartPulse,
-  House,
-  Landmark,
-  Megaphone,
-  Music,
-  Newspaper,
-  RadioTower,
-  Scale,
-  ShoppingBag,
-  Store,
-  Truck,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { Reveal } from '@/components/motion/reveal';
 import { INDUSTRIES } from '@/lib/labels';
+import { INDUSTRY_ART } from './industry-art';
 
-const ICONS: Record<string, LucideIcon> = {
-  'Advertising & marketing': Megaphone,
-  'Arts, entertainment & music': Music,
-  Automotive: Car,
-  'Business services': Briefcase,
-  'Consumer products': ShoppingBag,
-  Education: GraduationCap,
-  'Energy & natural resources': Zap,
-  'Financial services': Banknote,
-  Gaming: Gamepad2,
-  Government: Landmark,
-  'Healthcare & medical': HeartPulse,
-  'Hospitality & leisure': BedDouble,
-  'Information technology': Cpu,
-  Legal: Scale,
-  Manufacturing: Factory,
-  Media: Newspaper,
-  'Non-profit': HandHeart,
-  'Real estate': House,
-  Retail: Store,
-  'Supply chain, logistics & transport': Truck,
-  Telecommunications: RadioTower,
-};
+const TINTS = {
+  red: 'bg-[linear-gradient(160deg,#fbeceb,#f6d9d6)]',
+  blue: 'bg-[linear-gradient(160deg,#e3f0f5,#cfe5ee)]',
+  teal: 'bg-[linear-gradient(160deg,#e8eef0,#d5e0e4)]',
+} as const;
 
-/** Every industry as an icon tile linking to companies that have worked in it. */
+/** Every industry as a picture card linking to companies that have worked in it. */
 export function IndustryGrid() {
   const industries = INDUSTRIES.filter((industry) => industry !== 'Other');
   return (
-    <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-12 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+    <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-12 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 xl:grid-cols-7">
       {industries.map((industry, index) => {
-        const Icon = ICONS[industry] ?? Briefcase;
+        const art = INDUSTRY_ART[industry];
         return (
-          <Reveal as="li" key={industry} delay={(index % 7) * 45} className="h-full">
+          <Reveal as="li" key={industry} delay={(index % 7) * 45} className="h-full min-w-0">
             <Link
               href={`/agencies?industry=${encodeURIComponent(industry)}`}
-              className="group relative flex h-full flex-row items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-3 transition sm:min-h-32 sm:flex-col sm:items-stretch sm:justify-between sm:gap-4 sm:p-4-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-[var(--shadow-lift)]"
+              className="industry-card group flex h-full flex-col rounded-2xl border border-line bg-surface p-1.5 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5 hover:border-accent/35 hover:shadow-[var(--shadow-lift)] sm:rounded-[20px] sm:p-2"
             >
-              <span className="flex shrink-0 items-start justify-between">
-                <span className="inline-flex size-10 items-center justify-center rounded-xl bg-paper text-accent ring-1 ring-line transition-colors duration-300 group-hover:bg-accent group-hover:text-white group-hover:ring-accent">
-                  <Icon className="size-[18px]" aria-hidden="true" />
-                </span>
-                <ArrowUpRight className="hidden size-4 text-ink-faint opacity-0 sm:block transition-[opacity,transform] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" aria-hidden="true" />
+              <span className={`industry-art relative block aspect-[4/3] overflow-hidden rounded-[11px] sm:rounded-[14px] ${art ? TINTS[art.tint] : TINTS.blue}`}>
+                {art ? (
+                  <svg
+                    viewBox="0 0 200 130"
+                    aria-hidden="true"
+                    focusable="false"
+                    className="absolute inset-0 z-[1] size-full transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:-translate-y-0.5 group-hover:scale-[1.08]"
+                    dangerouslySetInnerHTML={{ __html: art.svg }}
+                  />
+                ) : null}
               </span>
-              <span className="min-w-0 text-sm leading-snug font-medium hyphens-auto text-ink sm:text-[15px]" lang="en">{industry}</span>
+              <span className="flex min-h-12 items-start justify-between gap-2 px-1 pt-2.5 pb-1 sm:min-h-14 sm:px-1.5 sm:pt-3">
+                <span className="min-w-0 text-[13.5px] leading-snug font-medium hyphens-auto text-ink transition-colors duration-300 group-hover:text-brand sm:text-[14.5px]" lang="en">
+                  {industry}
+                </span>
+                <ArrowUpRight className="mt-0.5 hidden size-4 shrink-0 -translate-x-1 translate-y-1 text-brand opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 sm:block" aria-hidden="true" />
+              </span>
             </Link>
           </Reveal>
         );
