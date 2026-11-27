@@ -52,30 +52,71 @@ export function ListingIntro({ children }: { children: ReactNode }) {
 /**
  * Tabs and filter bar that pin under the site header while the list scrolls. Once pinned, the
  * bar drops its extra rows (location box on phone, applied chips) to keep the list in view.
+ *
+ * The rows it drops are given back as an empty spacer under the bar, so the bar and spacer take
+ * the same room in the page whether pinned or not. Without that, the list moved up as the bar
+ * pinned, the browser's scroll anchoring pulled the page back, the bar unpinned again and the
+ * page shook while scrolling.
  */
 export function ListingBar({ tabs, children }: { tabs: ReactNode; children: ReactNode }) {
   const sentinel = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
+  const stuckRef = useRef(false);
+  const fullHeight = useRef(0);
 
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
     // The site header is 65px tall, 114px from lg up with the category row.
-    const header = window.matchMedia('(min-width: 1024px)').matches ? 115 : 66;
-    const observer = new IntersectionObserver(([entry]) => setStuck(!entry!.isIntersecting && entry!.boundingClientRect.top < header + 10), {
-      rootMargin: `-${header}px 0px 0px 0px`,
-    });
+    const wide = window.matchMedia('(min-width: 1024px)');
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      observer?.disconnect();
+      const header = wide.matches ? 115 : 66;
+      observer = new IntersectionObserver(([entry]) => setStuck(!entry!.isIntersecting && entry!.boundingClientRect.top < header + 10), {
+        rootMargin: `-${header}px 0px 0px 0px`,
+      });
+      observer.observe(el);
+    };
+    watch();
+    wide.addEventListener('change', watch);
+    return () => {
+      wide.removeEventListener('change', watch);
+      observer?.disconnect();
+    };
+  }, []);
+
+  // Keep the room the bar takes in the page the same, pinned or not.
+  useLayoutEffect(() => {
+    const el = bar.current;
+    const space = spacer.current;
+    if (!el || !space) return;
+    stuckRef.current = stuck;
+    const fit = () => {
+      const height = el.offsetHeight;
+      if (!stuckRef.current) {
+        fullHeight.current = height;
+        space.style.height = '';
+      } else {
+        space.style.height = `${Math.max(0, fullHeight.current - height)}px`;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [stuck]);
 
   return (
     <>
       <div ref={sentinel} aria-hidden="true" className="h-px" />
-      <div data-stuck={stuck ? '' : undefined} className="listing-bar sticky top-[65px] z-30 isolate lg:top-[114px]">
+      <div ref={bar} data-stuck={stuck ? '' : undefined} className="listing-bar sticky top-[65px] z-30 isolate lg:top-[114px]">
         <div className="listing-tabs relative">{tabs}</div>
-        <div className={`transition-[padding] duration-300 ${stuck ? 'py-2' : 'py-3'}`}>{children}</div>
+        <div className={stuck ? 'py-2' : 'py-3'}>{children}</div>
       </div>
+      <div ref={spacer} aria-hidden="true" className="listing-spacer" />
     </>
   );
 }
