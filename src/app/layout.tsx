@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Fraunces, Geist } from 'next/font/google';
 import { CurrencyScript } from '@/components/currency/currency-script';
@@ -48,7 +49,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <GoogleTagManagerNoScript />
         <NavigationProgress />
         <JourneySourceDetector />
-        <RefSignup />
+        {/* usePathname() inside: needs its own Suspense, or prerendering stops on dynamic routes such as /claim/[slug]. */}
+        <Suspense fallback={null}>
+          <RefSignup />
+        </Suspense>
         <CurrencySync />
         <a
           href="#main"
