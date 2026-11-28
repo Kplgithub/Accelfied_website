@@ -183,14 +183,10 @@ function Seal({ service, where, year }: { service: string; where: string; year: 
   );
 }
 
-/** Tabs pinned with the filter bar: the list, every location page, the sections below, and the calculator. */
-export function ListingTabs({ content, total, hasPosts }: { content: ListingContent; total: number; hasPosts: boolean }) {
+/** Tabs pinned with the filter bar: every location page, the sections below, and the calculator. */
+export function ListingTabs({ content, hasPosts }: { content: ListingContent; hasPosts: boolean }) {
   return (
     <nav aria-label="On this page" className="-mx-4 flex items-center overflow-x-auto px-2 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-      <a href="#companies" aria-current="page" className="listing-tab">
-        All companies
-        <span className="ml-1.5 rounded-full bg-brand-tint px-[7px] py-0.5 text-[11.5px] text-brand">{formatCount(total)}</span>
-      </a>
       {content.menu.length > 0 && <LocationsMenu groups={content.menu} />}
       <a href="#why-trust" className="listing-tab">
         Why trust us

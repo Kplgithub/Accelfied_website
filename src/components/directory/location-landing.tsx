@@ -13,7 +13,7 @@ import { placeListing, placeSummary, type ListingContent } from '@/lib/listing';
 import { findPlace, findStatePlace, placeName, placePath, placeUrl, stateLinks } from '@/lib/places';
 import { SITE_URL } from '@/lib/site';
 import type { Service, ServicePlace } from '@/lib/types';
-import { DirectoryResults, DirectorySkeleton, PageRange } from './directory-results';
+import { DirectoryResults, DirectorySkeleton } from './directory-results';
 import { Pagination } from './pagination';
 import { HeroSkeleton } from '@/components/skeleton/public';
 
@@ -86,7 +86,7 @@ async function Landing({ params, searchParams }: { params: Promise<PlaceParams>;
 }
 
 async function Results({ place, searchParams, content }: { place: ServicePlace; searchParams: SearchParams; content: ListingContent }) {
-  const tabs = (total: number) => <ListingTabs content={content} total={total} hasPosts={content.posts.length > 0} />;
+  const tabs = <ListingTabs content={content} hasPosts={content.posts.length > 0} />;
   if (place.kind === 'state') return <StateResults place={place} searchParams={searchParams} tabs={tabs} />;
   const query = { ...parseDirectoryParams(await searchParams, place.service), country: place.countryCode, city: place.city || undefined };
   return <DirectoryResults query={query} basePath={placePath(place)} fixed={['service', 'country', 'city']} tabs={tabs} />;
@@ -106,7 +106,7 @@ function LandingSkeleton() {
 
 
 /** State pages list companies from the state endpoint, with plain pagination (the filter bar works per city or country). */
-async function StateResults({ place, searchParams, tabs }: { place: ServicePlace; searchParams: SearchParams; tabs: (total: number) => ReactNode }) {
+async function StateResults({ place, searchParams, tabs }: { place: ServicePlace; searchParams: SearchParams; tabs: ReactNode }) {
   const page = await getStateCompanies({ state: place.citySlug, service: place.service, page: pageParam((await searchParams).page), limit: LISTING_PAGE_SIZE });
   const base = placePath(place);
   const insights = await getCardInsights(page.items.map((company) => company.id));
@@ -121,7 +121,7 @@ async function StateResults({ place, searchParams, tabs }: { place: ServicePlace
           }}
         />
       )}
-      <ListingBar tabs={tabs(page.total)}>
+      <ListingBar tabs={tabs}>
         <p className="rounded-[1.375rem] border border-line bg-surface px-4 py-3 text-[13px] text-ink-faint" aria-live="polite">
           <b className="mr-1 font-display text-[17px] font-semibold text-ink">{page.total.toLocaleString('en-IN')}</b>
           {page.total === 1 ? 'company found' : 'companies found'}
@@ -134,7 +134,6 @@ async function StateResults({ place, searchParams, tabs }: { place: ServicePlace
         ))}
       </div>
       <Pagination page={page.page} totalPages={page.totalPages} hrefFor={(target) => (target > 1 ? `${base}?page=${target}` : base)} />
-      <PageRange page={page.page} limit={page.limit} shown={page.items.length} total={page.total} />
     </>
   );
 }
