@@ -4,6 +4,7 @@ import { GoogleTagManager, GoogleTagManagerNoScript } from '@/components/analyti
 import { AnnouncementBar } from '@/components/layout/announcement-bar';
 import { NavigationProgress } from '@/components/layout/navigation-progress';
 import { JourneySourceDetector } from '@/components/tracking/journey';
+import { RefSignup } from '@/components/auth/ref-signup';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { INDEX } from '@/lib/robots';
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <GoogleTagManagerNoScript />
         <NavigationProgress />
         <JourneySourceDetector />
+        <RefSignup />
         <a
           href="#main"
           className="sr-only z-50 rounded-full bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
