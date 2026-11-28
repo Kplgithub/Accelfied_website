@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Fraunces, Geist } from 'next/font/google';
+import { CurrencyScript } from '@/components/currency/currency-script';
+import { CurrencySync } from '@/components/currency/currency-sync';
 import { GoogleTagManager, GoogleTagManagerNoScript } from '@/components/analytics/google-tag-manager';
 import { AnnouncementBar } from '@/components/layout/announcement-bar';
 import { NavigationProgress } from '@/components/layout/navigation-progress';
@@ -38,12 +40,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${geist.variable} ${fraunces.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${geist.variable} ${fraunces.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <CurrencyScript />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <GoogleTagManagerNoScript />
         <NavigationProgress />
         <JourneySourceDetector />
         <RefSignup />
+        <CurrencySync />
         <a
           href="#main"
           className="sr-only z-50 rounded-full bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

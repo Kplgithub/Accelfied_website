@@ -11,7 +11,11 @@ import { countrySlug, placeSlug } from '@/lib/places';
 import { formatDay } from '@/lib/format';
 import { requireUser } from '@/lib/session';
 import type { SponsorOption, Sponsorships } from '@/lib/types';
-import { formatWhole, PAYING_STATUSES } from '@/lib/verified-plan';
+import { formatMoney, formatWhole, PAYING_STATUSES } from '@/lib/verified-plan';
+import { CurrencySeed } from '@/components/currency/currency-store';
+import { CurrencySwitch } from '@/components/currency/currency-switch';
+import { Both } from '@/components/currency/price';
+import { pageCurrency } from '@/lib/currency-server';
 
 export const metadata: Metadata = { title: 'Sponsored places' };
 
@@ -28,7 +32,7 @@ function pagePath(option: SponsorOption): string {
 }
 
 /** The monthly price of one place, in US dollars. */
-const priceOf = (data: Sponsorships) => formatWhole(data.plan.total, data.plan.currency);
+const priceOf = (data: Sponsorships) => <Both usd={formatWhole(data.prices.USD.total, 'USD')} inr={formatWhole(data.prices.INR.total, 'INR')} />;
 
 export default async function SponsoredPlacesPage() {
   const [{ user }, data] = await Promise.all([requireUser(HERE), getMySponsorships(HERE)]);
@@ -42,6 +46,10 @@ export default async function SponsoredPlacesPage() {
   }
 
   const price = priceOf(data);
+  const currency = await pageCurrency(data.company.countryCode);
+  // A running place keeps the currency and price it started with.
+  const renewal = (mine: NonNullable<Sponsorships['options'][number]['mine']>) =>
+    formatMoney(mine.amount ?? data.prices[mine.currency ?? 'USD'].total, mine.currency ?? 'USD');
   const live = data.company.status === 'published';
   const active = data.options.filter(isPaying);
   const available = data.options.filter((option) => !isPaying(option));
@@ -51,8 +59,15 @@ export default async function SponsoredPlacesPage() {
       <DashboardHeader
         eyebrow={data.company.name}
         title="Sponsored places"
-        intro={`Show your company at the top of a directory page, above every other listing, for ${price} a month per page, GST included. Each page has ${data.maxPerPage} places.`}
+        intro={
+          <>
+            Show your company at the top of a directory page, above every other listing, for {price} a month per page, GST included. Each page has{' '}
+            {data.maxPerPage} places.
+          </>
+        }
+        action={<CurrencySwitch initial={currency} />}
       />
+      <CurrencySeed currency={currency} />
 
       {active.length > 0 && (
         <Panel title="Pages you sponsor" className="mb-6">
@@ -69,8 +84,10 @@ export default async function SponsoredPlacesPage() {
                         ? `Cancelled. Your place stays until ${formatDay(option.mine.currentEnd)}.`
                         : 'Cancelled. Your place stays until the paid month ends.'
                       : option.mine?.currentEnd
-                        ? `Next payment of ${price} on ${formatDay(option.mine.currentEnd)}.`
-                        : `Renews every month at ${price}.`}
+                        ? `Next payment of ${renewal(option.mine)} on ${formatDay(option.mine.currentEnd)}.`
+                        : option.mine
+                          ? `Renews every month at ${renewal(option.mine)}.`
+                          : null}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
@@ -126,7 +143,8 @@ export default async function SponsoredPlacesPage() {
                       <div className="shrink-0 sm:text-right">
                         <VerifiedCheckout
                           size="md"
-                          label={`Sponsor for ${price} / month`}
+                          currency={currency}
+                          label={<>Sponsor for {price} / month</>}
                           description={`Sponsored place: ${option.label}`}
                           name={`${user.firstName} ${user.lastName}`}
                           email={user.email}

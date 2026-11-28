@@ -1,3 +1,4 @@
+import type { Currency } from './currency';
 /** A blog post the signed-in company wrote. Mirrors CompanyPostDto in the API. */
 export interface CompanyPost {
   id: string;
@@ -26,9 +27,12 @@ export interface CompanyPostFull extends CompanyPost {
 
 export interface CompanyPostOverview {
   enabled: boolean;
+  /** In dollars; `prices` has both currencies. */
   price: { total: number; taxable: number; gst: number; currency: string };
+  prices: Record<Currency, { total: number; taxable: number; gst: number; currency: string }>;
   reviewHours: number;
-  company: { name: string; slug: string; status: string } | null;
+  /** `countryCode`: head office country, used to pick ₹ or $. */
+  company: { name: string; slug: string; status: string; countryCode?: string | null } | null;
   posts: CompanyPost[];
 }
 

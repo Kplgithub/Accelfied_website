@@ -1,3 +1,4 @@
+import type { Currency } from './currency';
 /** Shapes returned by the Accelfied API (see Accelfied_backend). */
 
 export interface Service {
@@ -255,15 +256,17 @@ export interface SponsorOption {
   country: string | null;
   city: string | null;
   taken: number;
-  mine: { status: SubscriptionStatus; currentEnd: string | null; cancelAtCycleEnd: boolean } | null;
+  mine: { status: SubscriptionStatus; currency?: Currency; amount?: number | null; currentEnd: string | null; cancelAtCycleEnd: boolean } | null;
 }
 
 export interface Sponsorships {
   enabled: boolean;
   keyId: string | null;
+  /** Dollar price; `prices` has both currencies. */
   plan: PlanPrice;
+  prices: Record<Currency, PlanPrice>;
   maxPerPage: number;
-  company: { name: string; status: CompanyStatus } | null;
+  company: { name: string; status: CompanyStatus; countryCode?: string | null } | null;
   options: SponsorOption[];
 }
 
@@ -272,11 +275,35 @@ export interface Billing {
   keyId: string | null;
   /** The monthly plan; `plans` has both billing periods. */
   plan: PlanPrice;
+  /** Dollar prices; `prices` has both currencies. */
   plans: Record<BillingInterval, PlanPrice>;
-  company: { id: string; name: string; status: CompanyStatus; verified: boolean } | null;
-  subscription: { id: string; status: SubscriptionStatus; interval: BillingInterval; currentEnd: string | null; cancelAtCycleEnd: boolean } | null;
+  prices: Record<Currency, Record<BillingInterval, PlanPrice>>;
+  /** `countryCode`: the head office country on the profile, used to pick ₹ or $. */
+  company: { id: string; name: string; status: CompanyStatus; verified: boolean; countryCode?: string | null } | null;
+  /** A plan keeps the currency it started in. */
+  subscription: {
+    id: string;
+    status: SubscriptionStatus;
+    interval: BillingInterval;
+    currency?: Currency;
+    /** What each renewal charges; null on older plans. */
+    amount?: number | null;
+    currentEnd: string | null;
+    cancelAtCycleEnd: boolean;
+  } | null;
   verification: VerificationDetails | null;
-  invoices: Array<{ id: string; number: string; description: string; total: number; currency: string; paidAt: string; periodStart: string | null; periodEnd: string | null }>;
+  invoices: Array<{
+    id: string;
+    number: string;
+    description: string;
+    total: number;
+    currency: string;
+    /** How it was paid: upi, card, netbanking...; missing on older invoices. */
+    method?: string | null;
+    paidAt: string;
+    periodStart: string | null;
+    periodEnd: string | null;
+  }>;
 }
 
 export interface Invoice {
@@ -294,6 +321,8 @@ export interface Invoice {
   periodEnd: string | null;
   paidAt: string;
   razorpayPaymentId: string;
+  method?: string | null;
+  international?: boolean;
   seller: { legalName: string; gstin: string; address: string };
 }
 

@@ -6,7 +6,7 @@ import { CompanyPostForm } from '@/components/company-posts/post-form';
 import { DashboardHeader, Panel } from '@/components/dashboard/bits';
 import { NoCompany } from '@/components/dashboard/no-company';
 import { getMyCompanyPosts } from '@/lib/company-posts-data';
-import { formatWhole } from '@/lib/verified-plan';
+import { Totals } from '@/components/currency/price';
 
 export const metadata: Metadata = { title: 'New blog post' };
 
@@ -21,11 +21,11 @@ export default async function NewCompanyPostPage() {
         eyebrow={data.company?.name ?? 'My company'}
         title="New blog post"
         intro={
-          data.company
-            ? `Save your draft first. You pay ${
-                formatWhole(data.price.total, data.price.currency)
-              } only when you send it to our team, and it goes live within ${data.reviewHours} hours.`
-            : undefined
+          data.company ? (
+            <>
+              Save your draft first. You pay <Totals prices={data.prices} /> only when you send it to our team, and it goes live within {data.reviewHours} hours.
+            </>
+          ) : undefined
         }
       />
       {data.company ? (

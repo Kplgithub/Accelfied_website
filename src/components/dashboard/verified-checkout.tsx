@@ -1,9 +1,13 @@
 'use client';
 
 import { Lock } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { type ReactNode, useState, useTransition } from 'react';
 import { confirmVerifiedPayment, type StartResult } from '@/app/billing-actions';
 import { trackPayment } from '@/app/payment-activity-actions';
+import { type Currency, PAY_METHODS } from '@/lib/currency';
+import { checkoutDisplay } from '@/lib/razorpay-checkout';
+import { Both } from '../currency/price';
+import { useCurrency } from '../currency/currency-store';
 import { Button } from '../ui/button';
 
 const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -57,15 +61,21 @@ export function VerifiedCheckout({
   name,
   start: startSubscription,
   size = 'lg',
+  currency: initialCurrency,
 }: {
-  label: string;
+  /** Can differ by currency: <Both usd="Pay $6" inr="Pay ₹520" />. */
+  label: ReactNode;
   /** Shown in the Razorpay window, such as "Verified plan for Acme". */
   description: string;
   email: string;
   name: string;
-  start: () => Promise<StartResult>;
+  /** Has the server start the payment in the currency shown on the page. */
+  start: (currency: Currency) => Promise<StartResult>;
   size?: 'lg' | 'md';
+  /** The currency the server drew the page with. */
+  currency?: Currency;
 }) {
+  const currency = useCurrency(initialCurrency);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirming, startConfirm] = useTransition();
@@ -74,7 +84,7 @@ export function VerifiedCheckout({
     setMessage('');
     setBusy(true);
     try {
-      const [plan] = await Promise.all([startSubscription(), loadCheckout()]);
+      const [plan] = await Promise.all([startSubscription(currency), loadCheckout()]);
       if (!plan.ok) {
         setMessage(plan.message);
         setBusy(false);
@@ -88,6 +98,7 @@ export function VerifiedCheckout({
         description,
         prefill: { name, email },
         theme: { color: '#C7362F' },
+        ...checkoutDisplay(currency),
         modal: {
           ondismiss: () => {
             setBusy(false);
@@ -124,6 +135,9 @@ export function VerifiedCheckout({
       </Button>
       <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-faint sm:justify-end">
         <Lock className="size-3.5" aria-hidden="true" /> Secure payment by Razorpay. Cancel any time.
+      </p>
+      <p className="mt-1 text-xs text-ink-faint sm:text-right">
+        <Both usd={`Pay with ${PAY_METHODS.USD}`} inr={`Pay with ${PAY_METHODS.INR}`} />
       </p>
       {message && (
         <p role="alert" className="mt-3 rounded-xl border border-danger/30 bg-danger-tint px-4 py-3 text-sm font-medium text-danger">

@@ -1,11 +1,13 @@
 import 'server-only';
 import { Check } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { istYear, sealArt, toSvg } from '@/lib/badges/art';
 import { soraText } from '@/lib/badges/text';
 import { getPlanPrices } from '@/lib/data';
 import { myVerifyStage, PLAN_PAGE, STAGE_COPY } from '@/lib/verification-stage';
-import { FREE_BRIEFS, formatPrice } from '@/lib/verified-plan';
+import { Price } from '@/components/currency/price';
+import { FREE_BRIEFS } from '@/lib/verified-plan';
 
 let badge: { year: number; src: string } | null = null;
 function badgeSrc(): string {
@@ -39,11 +41,16 @@ export async function UpgradeStrip({ company }: { company: { verified: boolean; 
       </section>
     );
   }
-  const points = [
-    'Verified badge on your profile, in listings and on your own website',
-    'Listed above companies that are not verified',
-    `Unlimited project briefs (free profiles get ${FREE_BRIEFS})`,
-    `${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year, GST included`,
+  const points: Array<[string, ReactNode]> = [
+    ['badge', 'Verified badge on your profile, in listings and on your own website'],
+    ['above', 'Listed above companies that are not verified'],
+    ['briefs', `Unlimited project briefs (free profiles get ${FREE_BRIEFS})`],
+    [
+      'price',
+      <>
+        <Price prices={prices} item="monthly" /> a month or <Price prices={prices} item="yearly" /> a year, GST included
+      </>,
+    ],
   ];
   return (
     <section aria-label="Upgrade to the Verified plan" className="mb-8 overflow-hidden rounded-[var(--radius-card)] bg-night text-paper shadow-[var(--shadow-card)]">
@@ -57,10 +64,10 @@ export async function UpgradeStrip({ company }: { company: { verified: boolean; 
           </div>
         </div>
         <ul className="flex-1 space-y-2 px-6 py-5 text-[15px] text-paper/90 md:py-6">
-          {points.map((point) => (
-            <li key={point} className="flex gap-2.5">
+          {points.map(([key, point]) => (
+            <li key={key} className="flex gap-2.5">
               <Check className="mt-0.5 size-4 shrink-0 text-[#8CCBE2]" aria-hidden="true" />
-              {point}
+              <span>{point}</span>
             </li>
           ))}
         </ul>

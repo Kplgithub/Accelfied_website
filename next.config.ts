@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   // Native PNG renderer for badge downloads; loaded from node_modules at runtime, not bundled.
-  serverExternalPackages: ['@resvg/resvg-js'],
+  serverExternalPackages: ['@resvg/resvg-js', 'maxmind'],
   // The site lives on www. Visits to the bare domain get a permanent (308) redirect to the same path on www,
   // so search engines index one host only. Needs the reverse proxy to pass the original Host header.
   async redirects() {

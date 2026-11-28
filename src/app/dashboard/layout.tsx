@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { cache, Suspense } from 'react';
 import { CompanySidebarCard } from '@/components/dashboard/company-identity';
+import { CurrencySeed } from '@/components/currency/currency-store';
+import { pageCurrency } from '@/lib/currency-server';
 import { DashboardNav, type NavGroup } from '@/components/dashboard/dashboard-nav';
 import { NavSkeleton } from '@/components/skeleton/dashboard';
 import { DashboardSkeleton } from '@/components/skeleton/skeleton';
@@ -34,6 +36,9 @@ export default function DashboardLayout({ children }: LayoutProps<'/dashboard'>)
         <Suspense fallback={null}>
           <Nudge />
         </Suspense>
+        <Suspense fallback={null}>
+          <DashboardCurrency />
+        </Suspense>
         <Suspense fallback={<DashboardSkeleton />}>{children}</Suspense>
       </div>
     </Container>
@@ -42,6 +47,13 @@ export default function DashboardLayout({ children }: LayoutProps<'/dashboard'>)
 
 /** One /v1/me/company call per request, shared by the nav and the Verified reminder. */
 const loadMyCompany = cache(async (token: string) => (await apiPrivateGet<{ company: OwnedCompany | null }>('/v1/me/company', token)).company);
+
+/** Every dashboard page shows prices in the company's own currency (head office country) unless the ₹ / $ switch was used. */
+async function DashboardCurrency() {
+  const token = await getSessionToken();
+  const company = token ? await loadMyCompany(token).catch(() => null) : null;
+  return <CurrencySeed currency={await pageCurrency(company?.headquarters?.countryCode)} />;
+}
 
 async function Nudge() {
   const token = await getSessionToken();

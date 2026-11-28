@@ -47,9 +47,17 @@ export default async function PrivacyPage() {
 
       <h2>Cookies and storage</h2>
       <p>
-        We set one cookie to keep you signed in. Your browser also remembers which articles and profiles you already opened, so the same visit is not counted twice. We
-        also use Google Tag Manager to load Google&apos;s measurement tools, which may set their own cookies to count visits and see how people find us. You can clear or block
+        We set one cookie to keep you signed in. Your browser also remembers which articles and profiles you already opened, so the same visit is not counted twice, and
+        whether to show prices in rupees or US dollars. We also use Google Tag Manager to load Google&apos;s measurement tools, which may set their own cookies to count visits and see how people find us. You can clear or block
         cookies at any time in your browser settings.
+      </p>
+
+      <h2>Prices for your country</h2>
+      <p>
+        To show prices in rupees in India and in US dollars elsewhere, our own server looks up which country your internet address belongs to, in a list kept on our
+        server. Your address is not sent to anyone else for this, and we do not store it for this purpose. You can switch between ₹ and $ at any time. IP data by{' '}
+        <a href="https://db-ip.com" rel="noopener">DB-IP</a>, licensed under{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
       </p>
 
       <h2>How we use your information</h2>

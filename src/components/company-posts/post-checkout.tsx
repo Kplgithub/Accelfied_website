@@ -1,9 +1,13 @@
 'use client';
 
 import { Lock } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { type ReactNode, useState, useTransition } from 'react';
 import { confirmPostPayment, type OrderResult } from '@/app/company-post-actions';
 import { trackPayment } from '@/app/payment-activity-actions';
+import type { Currency } from '@/lib/currency';
+import { checkoutDisplay } from '@/lib/razorpay-checkout';
+import { useCurrency } from '../currency/currency-store';
+import { Both } from '../currency/price';
 import { Button } from '../ui/button';
 
 const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -53,14 +57,20 @@ export function PostCheckout({
   email,
   name,
   start,
+  currency: initialCurrency,
 }: {
   postId: string;
-  label: string;
+  /** Can differ by currency: <Both usd="Pay $1" inr="Pay ₹85" />. */
+  label: ReactNode;
   description: string;
   email: string;
   name: string;
-  start: () => Promise<OrderResult>;
+  /** Has the server make the order in the currency shown on the page. */
+  start: (currency: Currency) => Promise<OrderResult>;
+  /** The currency the server drew the page with. */
+  currency?: Currency;
 }) {
+  const currency = useCurrency(initialCurrency);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirming, startConfirm] = useTransition();
@@ -69,7 +79,7 @@ export function PostCheckout({
     setMessage('');
     setBusy(true);
     try {
-      const [order] = await Promise.all([start(), loadCheckout()]);
+      const [order] = await Promise.all([start(currency), loadCheckout()]);
       if (!order.ok) {
         setMessage(order.message);
         setBusy(false);
@@ -86,6 +96,7 @@ export function PostCheckout({
         description,
         prefill: { name, email },
         theme: { color: '#C7362F' },
+        ...checkoutDisplay(order.currency === 'INR' ? 'INR' : 'USD'),
         modal: {
           ondismiss: () => {
             setBusy(false);
@@ -122,6 +133,9 @@ export function PostCheckout({
       </Button>
       <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-faint">
         <Lock className="size-3.5" aria-hidden="true" /> Secure one-time payment by Razorpay.
+      </p>
+      <p className="mt-1 text-xs text-ink-faint">
+        <Both usd="Pay by card" inr="Pay by UPI, cards or netbanking" />
       </p>
       {message && (
         <p role="alert" className="mt-3 rounded-xl border border-danger/30 bg-danger-tint px-4 py-3 text-sm font-medium text-danger">

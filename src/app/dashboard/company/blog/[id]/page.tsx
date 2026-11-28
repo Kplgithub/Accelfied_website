@@ -13,7 +13,10 @@ import { MIN_WORDS, POST_STATUS } from '@/lib/company-posts';
 import { getMyCompanyPost, getMyCompanyPosts } from '@/lib/company-posts-data';
 import { formatDate } from '@/lib/format';
 import { requireUser } from '@/lib/session';
-import { formatWhole } from '@/lib/verified-plan';
+import { CurrencySeed } from '@/components/currency/currency-store';
+import { CurrencySwitch } from '@/components/currency/currency-switch';
+import { Totals } from '@/components/currency/price';
+import { pageCurrency } from '@/lib/currency-server';
 
 export const metadata: Metadata = { title: 'Blog post' };
 
@@ -22,7 +25,8 @@ export default async function CompanyPostPage({ params }: PageProps<'/dashboard/
   const here = `/dashboard/company/blog/${id}`;
   const [{ user }, post, overview] = await Promise.all([requireUser(here), getMyCompanyPost(here, id), getMyCompanyPosts(here)]);
   if (!post || !overview.company) notFound();
-  const price = formatWhole(overview.price.total, overview.price.currency);
+  const price = <Totals prices={overview.prices} />;
+  const currency = await pageCurrency(overview.company.countryCode);
   const editable = post.status === 'draft' || post.status === 'rejected' || post.status === 'published';
   const live = overview.company.status === 'published';
 
@@ -38,11 +42,13 @@ export default async function CompanyPostPage({ params }: PageProps<'/dashboard/
       />
 
       {post.status === 'draft' && (
-        <Banner tone="brand" icon={<Clock className="size-5" aria-hidden="true" />} title={`Send it to our team for ${price}`}>
+        <Banner tone="brand" icon={<Clock className="size-5" aria-hidden="true" />} title={<>Send it to our team for {price}</>}>
           <p>
             Pay once and our team publishes your post on the Accelfied blog and your profile within {overview.reviewHours} hours. {price} includes GST, and you get an
             invoice in Billing.
           </p>
+          <CurrencySeed currency={currency} />
+          <CurrencySwitch initial={currency} className="mt-3" />
           <div className="mt-4">
             {!live ? (
               <p className="font-medium">Your listing goes live after our team approves it. You can send a post right after that.</p>
@@ -53,7 +59,8 @@ export default async function CompanyPostPage({ params }: PageProps<'/dashboard/
             ) : (
               <PostCheckout
                 postId={post.id}
-                label={`Pay ${price} and send`}
+                label={<>Pay {price} and send</>}
+                currency={currency}
                 description={`Blog post: ${post.title.slice(0, 60)}`}
                 name={`${user.firstName} ${user.lastName}`}
                 email={user.email}
@@ -131,7 +138,7 @@ const TONES = {
   danger: 'border-danger/30 bg-danger-tint text-ink',
 } as const;
 
-function Banner({ tone, icon, title, children }: { tone: keyof typeof TONES; icon: ReactNode; title: string; children: ReactNode }) {
+function Banner({ tone, icon, title, children }: { tone: keyof typeof TONES; icon: ReactNode; title: ReactNode; children: ReactNode }) {
   return (
     <section className={`rounded-[var(--radius-card)] border p-5 sm:p-6 ${TONES[tone]}`}>
       <h2 className="flex items-center gap-2 font-display text-xl font-semibold">

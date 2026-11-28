@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { getMyBilling } from '@/lib/account-data';
 import { formatDay } from '@/lib/format';
 import type { SubscriptionStatus } from '@/lib/types';
+import { paidByLabel } from '@/lib/currency';
 import { formatMoney } from '@/lib/verified-plan';
 
 export const metadata: Metadata = { title: 'Billing' };
@@ -30,6 +31,9 @@ export default async function BillingPage() {
   const billing = await getMyBilling(HERE);
   const { company, subscription, invoices } = billing;
   const plan = billing.plans[subscription?.interval ?? 'monthly'];
+  // A plan keeps the currency and price it started with.
+  const planCurrency = subscription?.currency ?? 'USD';
+  const planAmount = subscription?.amount ?? billing.prices[planCurrency][subscription?.interval ?? 'monthly'].total;
   if (!company) {
     return (
       <>
@@ -52,7 +56,7 @@ export default async function BillingPage() {
       <DashboardHeader eyebrow={company.name} title="Billing" intro="Your Verified plan, sponsored places and a GST invoice for every payment. Dates are in IST." />
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Plan" value={<span className="text-2xl">{status}</span>} note={subscription ? `${plan.name}, ${plan.interval}` : 'No monthly charge'} />
-        <StatTile label="Next payment" value={<span className="text-2xl">{renewal}</span>} note={renewal === 'None' ? undefined : formatMoney(plan.total, plan.currency)} />
+        <StatTile label="Next payment" value={<span className="text-2xl">{renewal}</span>} note={renewal === 'None' ? undefined : formatMoney(planAmount, planCurrency)} />
         <StatTile
           label="Verified badge"
           value={<span className="inline-flex items-center gap-2 text-2xl">{company.verified ? <><BadgeCheck className="size-6 text-brand" aria-hidden="true" /> On</> : 'Off'}</span>}
@@ -68,12 +72,13 @@ export default async function BillingPage() {
         ) : (
           <Panel title="Invoices">
             <div className="-mx-5 overflow-x-auto sm:-mx-7">
-              <table className="w-full min-w-[520px] text-left text-[15px]">
+              <table className="w-full min-w-[620px] text-left text-[15px]">
                 <thead className="border-b border-line text-sm text-ink-faint">
                   <tr>
                     <th scope="col" className="px-5 py-2.5 font-medium sm:px-7">Invoice</th>
                     <th scope="col" className="px-3 py-2.5 font-medium">Paid on</th>
                     <th scope="col" className="px-3 py-2.5 font-medium">Period</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">Paid by</th>
                     <th scope="col" className="px-3 py-2.5 text-right font-medium">Amount</th>
                     <th scope="col" className="px-5 py-2.5 sm:px-7"><span className="sr-only">Open</span></th>
                   </tr>
@@ -89,6 +94,7 @@ export default async function BillingPage() {
                       <td className="px-3 py-3 text-ink-soft">
                         {invoice.periodStart && invoice.periodEnd ? `${formatDay(invoice.periodStart)} to ${formatDay(invoice.periodEnd)}` : '—'}
                       </td>
+                      <td className="px-3 py-3 text-ink-soft">{paidByLabel(invoice.method, Boolean(invoice.periodEnd)) || '—'}</td>
                       <td className="px-3 py-3 text-right font-medium text-ink tabular-nums">{formatMoney(invoice.total, invoice.currency)}</td>
                       <td className="px-5 py-3 text-right sm:px-7">
                         <Link href={`${HERE}/${invoice.id}`} className="inline-flex items-center gap-0.5 text-sm font-medium text-accent hover:underline">

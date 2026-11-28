@@ -3,6 +3,8 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ApiError, apiSend } from '@/lib/api';
+import { type Currency, DEFAULT_CURRENCY, isCurrency } from '@/lib/currency';
+import { visitorCountry } from '@/lib/currency-server';
 import type { FormState } from '@/lib/form-state';
 import { getSessionToken } from '@/lib/session';
 import { clientIp, echo, friendly, text } from '@/lib/submit';
@@ -72,10 +74,13 @@ export async function saveCompanyPost(id: string | null, _prev: FormState, form:
 }
 
 /** Makes the Razorpay order that Checkout then charges. */
-export async function startPostCheckout(id: string): Promise<OrderResult> {
+/** In the currency shown on the page; the API charges its own price for that currency. */
+export async function startPostCheckout(id: string, currency: Currency = DEFAULT_CURRENCY): Promise<OrderResult> {
   if (!isId(id)) return { ok: false, message: 'This post was not found.' };
+  const { country } = await visitorCountry();
   const result = await call<{ orderId: string; keyId: string; amount: number; currency: string }>('POST', `/v1/me/company-posts/${id}/checkout`, {
-    currency: 'USD',
+    currency: isCurrency(currency) ? currency : DEFAULT_CURRENCY,
+    ...(country ? { buyerCountry: country } : {}),
   });
   return result.ok ? { ok: true, ...result.data } : result;
 }
