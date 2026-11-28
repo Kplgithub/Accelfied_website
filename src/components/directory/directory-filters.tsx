@@ -63,6 +63,7 @@ export function DirectoryFilters({
 
   function push(next: URLSearchParams) {
     next.delete('page');
+    showListTop();
     startNavigationProgress();
     startTransition(() => router.push(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false }));
   }
@@ -115,7 +116,7 @@ export function DirectoryFilters({
   return (
     <div aria-busy={pending}>
       <div
-        className={`rounded-[1.375rem] border border-line bg-surface/95 p-2.5 shadow-[0_1px_2px_rgb(23_49_59/0.04),0_12px_30px_-20px_rgb(23_49_59/0.25)] backdrop-blur transition-opacity sm:p-3 ${pending ? 'opacity-80' : ''}`}
+        className={`rounded-[1.375rem] border border-line bg-surface/95 p-2.5 shadow-[0_1px_2px_rgb(23_49_59/0.04),0_12px_30px_-20px_rgb(23_49_59/0.25)] transition-opacity sm:p-3 ${pending ? 'opacity-80' : ''}`}
       >
         {showSearch && (
           <form onSubmit={onSearch} role="search" className="mb-2.5 flex">
@@ -227,6 +228,21 @@ export function DirectoryFilters({
       )}
     </div>
   );
+}
+
+/**
+ * When a filter changes while the visitor is down the list, bring the top of the list up under
+ * the pinned bar. The page keeps its scroll position on a filter change, so a shorter result
+ * would otherwise leave them looking at the footer.
+ */
+function showListTop() {
+  const anchor = document.getElementById('companies');
+  const bar = document.querySelector<HTMLElement>('.listing-bar');
+  if (!anchor || !bar) return;
+  const barBottom = bar.getBoundingClientRect().bottom;
+  const listTop = anchor.getBoundingClientRect().top;
+  if (listTop >= barBottom) return;
+  window.scrollTo({ top: window.scrollY + listTop - barBottom - 8, behavior: 'instant' });
 }
 
 /** Closes a popover on outside click or Escape. */
@@ -363,14 +379,14 @@ function LocationPicker({ options, value, onChange, wide = false }: { options: O
 
 function SortPicker({ value, onChange, compact = false }: { value: string; onChange: (value: string) => void; compact?: boolean }) {
   return (
-    <label className={`relative flex min-w-0 items-center ${compact ? 'h-[42px] rounded-full border border-line-strong bg-surface pr-7 pl-3' : 'h-11 rounded-[14px] bg-paper pr-9 pl-3.5'} cursor-pointer`}>
+    <label className={`relative flex min-w-0 items-center ${compact ? 'h-[42px] rounded-full border border-line-strong bg-surface pr-6 pl-3' : 'h-11 rounded-[14px] bg-paper pr-9 pl-3.5'} cursor-pointer`}>
       <ArrowDownUp className={`size-4 shrink-0 text-ink-faint ${compact ? 'max-[400px]:hidden' : ''}`} aria-hidden="true" />
       <span className="sr-only">Sort by</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-label="Sort by"
-        className={`absolute inset-0 cursor-pointer appearance-none bg-transparent ${compact ? 'pr-7 pl-9 text-[13px] max-[400px]:pl-3.5' : 'pr-9 pl-10 text-[13.5px]'} font-semibold text-ink outline-none focus-visible:ring-4 focus-visible:ring-accent/15 ${compact ? 'rounded-full' : 'rounded-[14px]'}`}
+        className={`absolute inset-0 cursor-pointer appearance-none overflow-hidden bg-transparent text-ellipsis whitespace-nowrap ${compact ? 'pr-6 pl-9 text-[13px] max-[400px]:pl-3' : 'pr-9 pl-10 text-[13.5px]'} font-semibold text-ink outline-none focus-visible:ring-4 focus-visible:ring-accent/15 ${compact ? 'rounded-full' : 'rounded-[14px]'}`}
       >
         {SORTS.map((s) => (
           <option key={s.value} value={s.value}>
@@ -381,7 +397,7 @@ function SortPicker({ value, onChange, compact = false }: { value: string; onCha
       <span aria-hidden="true" className={`invisible truncate font-semibold whitespace-nowrap ${compact ? 'pl-2 text-[13px]' : 'pl-2.5 text-[13.5px]'}`}>
         {SORTS.find((s) => s.value === value)?.label ?? 'Recommended'}
       </span>
-      <ChevronDown className={`pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-ink-faint ${compact ? 'right-2.5' : 'right-3'}`} aria-hidden="true" />
+      <ChevronDown className={`pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-ink-faint ${compact ? 'right-2' : 'right-3'}`} aria-hidden="true" />
     </label>
   );
 }
