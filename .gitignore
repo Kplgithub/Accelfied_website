@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# country list downloaded by the server each month (src/lib/geo/country-db.ts)
+/.geo

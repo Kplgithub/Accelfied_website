@@ -32,7 +32,7 @@ import { getPlanPrices, getPosts, getRecentReviews, getServiceGroups, getSiteSet
 import { formatDate, formatRating } from '@/lib/format';
 import { getHomeShowcase } from '@/lib/home-showcase';
 import { SITE_URL } from '@/lib/site';
-import { formatPrice } from '@/lib/verified-plan';
+import { bothPrices } from '@/lib/currency';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getSiteSettings();
@@ -471,7 +471,7 @@ const homeFaq = (prices: LivePlanPrices) => [
   },
   {
     q: 'What does the Verified plan cost?',
-    a: `${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year by autopay, GST included. It adds the Verified badge, a place above other companies, unlimited project briefs with client contact details, promotion by our team, a blog about your company and a published interview.`,
+    a: `${bothPrices(prices, 'monthly')} a month or ${bothPrices(prices, 'yearly')} a year by autopay, GST included. It adds the Verified badge, a place above other companies, unlimited project briefs with client contact details, promotion by our team, a blog about your company and a published interview.`,
   },
   { q: 'Can I sign in with Google or LinkedIn?', a: 'Yes. You can join or log in with Google, LinkedIn or your work email and a password.' },
 ];

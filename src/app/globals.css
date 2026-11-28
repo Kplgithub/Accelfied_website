@@ -983,3 +983,9 @@ details.listing-faq[open] .listing-faq-icon { transform: rotate(45deg); backgrou
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'><path d='M2 9c38-6 80-8 118-5 26 2 50 2 78-3' fill='none' stroke='%23c7362f' stroke-width='3.2' stroke-linecap='round'/></svg>") 0 100% / 100% 0.32em no-repeat;
   padding-bottom: 0.06em;
 }
+
+/* Prices are in the page in both currencies; show the visitor's (see CurrencyScript). Dollars when unknown. */
+html[data-currency="INR"] [data-cur="USD"],
+html:not([data-currency="INR"]) [data-cur="INR"] {
+  display: none !important;
+}

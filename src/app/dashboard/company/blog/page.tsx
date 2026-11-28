@@ -7,7 +7,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { POST_STATUS, type CompanyPost } from '@/lib/company-posts';
 import { getMyCompanyPosts } from '@/lib/company-posts-data';
 import { formatDate, formatDay } from '@/lib/format';
-import { formatWhole } from '@/lib/verified-plan';
+import { Totals } from '@/components/currency/price';
 
 export const metadata: Metadata = { title: 'Write a blog' };
 
@@ -23,14 +23,19 @@ export default async function CompanyBlogPage() {
       </>
     );
   }
-  const price = formatWhole(data.price.total, data.price.currency);
+  const price = <Totals prices={data.prices} />;
 
   return (
     <>
       <DashboardHeader
         eyebrow={data.company.name}
         title="Write a blog"
-        intro={`Share what your team knows with clients across India on the Accelfied blog. Each post costs ${price}, GST included, and goes live within ${data.reviewHours} hours of payment.`}
+        intro={
+          <>
+            Share what your team knows with clients across India on the Accelfied blog. Each post costs {price}, GST included, and goes live within{' '}
+            {data.reviewHours} hours of payment.
+          </>
+        }
         action={
           <ButtonLink href={`${HERE}/new`} size="lg">
             <PenLine className="size-4" aria-hidden="true" /> Write a new post
@@ -40,7 +45,7 @@ export default async function CompanyBlogPage() {
 
       <ol className="mb-6 grid gap-3 sm:grid-cols-3">
         <Step icon={<PenLine className="size-5" aria-hidden="true" />} title="1. Write" text="Write your post here and save it as a draft. Edit it as often as you like." />
-        <Step icon={<CreditCard className="size-5" aria-hidden="true" />} title={`2. Pay ${price}`} text="One payment per post by Razorpay. You get a GST invoice in Billing." />
+        <Step icon={<CreditCard className="size-5" aria-hidden="true" />} title={<>2. Pay {price}</>} text="One payment per post by Razorpay. You get a GST invoice in Billing." />
         <Step icon={<Rocket className="size-5" aria-hidden="true" />} title={`3. Live in ${data.reviewHours} hours`} text="Our team reads it and publishes it on the blog and on your profile." />
       </ol>
 
@@ -92,7 +97,7 @@ function statusLine(post: CompanyPost): string {
   }
 }
 
-function Step({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+function Step({ icon, title, text }: { icon: React.ReactNode; title: React.ReactNode; text: string }) {
   return (
     <li className="rounded-2xl border border-line bg-surface p-5">
       <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">{icon}</span>

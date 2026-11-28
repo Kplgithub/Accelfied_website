@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage, legalDetails, MailOrContact } from '@/components/legal/legal-page';
 import { getPlanPrices, getSiteSettings } from '@/lib/data';
-import { formatPrice, VERIFIED_PLAN } from '@/lib/verified-plan';
+import { Price } from '@/components/currency/price';
+import { VERIFIED_PLAN } from '@/lib/verified-plan';
 
 export const metadata: Metadata = {
   title: 'Refund and cancellation policy',
@@ -13,7 +14,6 @@ export const metadata: Metadata = {
 export default async function RefundPolicyPage() {
   const [site, prices] = await Promise.all([getSiteSettings(), getPlanPrices()]);
   const d = legalDetails(site);
-  const price = formatPrice(prices.monthly);
   return (
     <LegalPage
       eyebrow="Billing"
@@ -23,9 +23,11 @@ export default async function RefundPolicyPage() {
     >
       <h2>How billing works</h2>
       <p>
-        The {VERIFIED_PLAN.name} costs {price} a month or {formatPrice(prices.yearly)} a year, GST included, charged in US dollars. It is paid by
-        autopay: Razorpay charges your card at the start of each monthly or yearly period until you cancel, and you get an invoice for every payment
-        in your <Link href="/dashboard/company/billing">billing page</Link>.
+        The {VERIFIED_PLAN.name} costs <Price prices={prices} item="monthly" /> a month or <Price prices={prices} item="yearly" /> a year, GST
+        included. Companies in India pay in rupees (UPI, UPI Autopay, cards or netbanking); companies elsewhere pay in US dollars by card. It is paid
+        by autopay: Razorpay takes each monthly or yearly payment at the start of the period, by UPI Autopay mandate, card or bank mandate, until you
+        cancel. A plan keeps the currency and price it started with. You get an invoice for every payment in your{' '}
+        <Link href="/dashboard/company/billing">billing page</Link>.
       </p>
 
       <h2>Cancelling</h2>
@@ -45,7 +47,7 @@ export default async function RefundPolicyPage() {
       <h2>How to ask</h2>
       <p>
         Write to <MailOrContact email={d.supportEmail} /> within 30 days of the payment, with your company name and invoice number. We reply within 3 working days. Approved
-        refunds go back to the original card through Razorpay and usually arrive within 5 to 7 working days, depending on your bank.
+        refunds go back the way you paid (card, UPI or bank account) through Razorpay and usually arrive within 5 to 7 working days, depending on your bank.
       </p>
     </LegalPage>
   );

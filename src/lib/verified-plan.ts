@@ -1,29 +1,22 @@
-/** The Verified plan: the paid plan for companies. $6 a month or $59 a year, GST included, paid by autopay. */
-export const VERIFIED_PLAN = {
-  name: 'Verified plan',
-  monthly: 6,
-  yearly: 59,
-  currency: 'USD',
-} as const;
+import type { Currency } from './currency';
 
-/** Every price on the site is shown and charged in US dollars. */
-export type Currency = 'USD';
+export type { Currency } from './currency';
 
-/** What paying yearly saves against twelve monthly payments. */
-export const YEARLY_SAVING = VERIFIED_PLAN.monthly * 12 - VERIFIED_PLAN.yearly;
+/**
+ * The Verified plan: the paid plan for companies, monthly or yearly, GST included, paid by autopay.
+ * Prices are set on the admin Plan and prices page, in rupees for India and dollars elsewhere:
+ * read them with getPlanPrices(), never from here.
+ */
+export const VERIFIED_PLAN = { name: 'Verified plan' } as const;
 
-/** A paid place at the top of one directory page, GST included. */
-export const SPONSORED_PLACE = { monthly: 29, perPage: 3 } as const;
-
-/** A whole price for marketing copy, such as "$6" or "$59". */
-export const formatPrice = (value: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: VERIFIED_PLAN.currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
+/** A paid place at the top of one directory page. */
+export const SPONSORED_PLACE = { perPage: 3 } as const;
 
 /** A price from the API without trailing zeros, such as "$6". */
-export const formatWhole = (minor: number, currency = 'USD') => formatMoney(minor, currency).replace(/\.00$/, '');
+export const formatWhole = (minor: number, currency: Currency | string = 'USD') => formatMoney(minor, currency).replace(/\.00$/, '');
 
 /** Amounts from the API come in the currency's smallest unit (cents). An invoice keeps the currency it was paid in. */
-export const formatMoney = (minor: number, currency = 'USD') =>
+export const formatMoney = (minor: number, currency: Currency | string = 'USD') =>
   new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency, minimumFractionDigits: 2 }).format(minor / 100);
 
 /** true = included, false = not included, string = what you get. */

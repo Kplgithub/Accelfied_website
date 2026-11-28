@@ -20,13 +20,16 @@ import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { getPlanPrices } from '@/lib/data';
 import { withSeo } from '@/lib/seo';
-import { formatPrice, PLAN_COMPARISON, SPONSORED_PLACE, VERIFIED_PLAN } from '@/lib/verified-plan';
+import { CurrencySwitch } from '@/components/currency/currency-switch';
+import { Amount, Both, Price } from '@/components/currency/price';
+import { type AllPrices, bothPrices, formatPrice } from '@/lib/currency';
+import { PLAN_COMPARISON, SPONSORED_PLACE, VERIFIED_PLAN } from '@/lib/verified-plan';
 
 export async function generateMetadata(): Promise<Metadata> {
   const prices = await getPlanPrices();
   return withSeo('getVerified', {
     title: 'Get Verified',
-    description: `Get verified on Accelfied: the Verified badge, a place above other companies, unlimited project briefs and promotion by our team, for ${formatPrice(prices.monthly)} a month or ${formatPrice(prices.yearly)} a year.`,
+    description: `Get verified on Accelfied: the Verified badge, a place above other companies, unlimited project briefs and promotion by our team, for ${formatPrice(prices.USD.monthly, 'USD')} a month or ${formatPrice(prices.USD.yearly, 'USD')} a year (${formatPrice(prices.INR.monthly, 'INR')} or ${formatPrice(prices.INR.yearly, 'INR')} in India).`,
     alternates: { canonical: '/get-verified' },
   });
 }
@@ -35,11 +38,12 @@ const START = '/dashboard/company/verified';
 
 export default async function GetVerifiedPage() {
   const prices = await getPlanPrices();
-  const PRICE = formatPrice(prices.monthly);
-  const YEARLY = formatPrice(prices.yearly);
-  const SAVING = formatPrice(Math.max(0, prices.monthly * 12 - prices.yearly));
-  const SPONSOR_PRICE = formatPrice(prices.sponsorMonthly);
-  const FAQ = buildFaq(PRICE, YEARLY, SAVING, SPONSOR_PRICE);
+  const saving = (currency: 'USD' | 'INR') => Math.max(0, prices[currency].monthly * 12 - prices[currency].yearly);
+  const PRICE = <Price prices={prices} item="monthly" />;
+  const YEARLY = <Price prices={prices} item="yearly" />;
+  const SAVING = <Amount usd={saving('USD')} inr={saving('INR')} />;
+  const SPONSOR_PRICE = <Price prices={prices} item="sponsorMonthly" />;
+  const FAQ = buildFaq(prices);
   return (
     <>
       {/* Hero */}
@@ -71,8 +75,12 @@ export default async function GetVerifiedPage() {
                 <span className="block text-sm">
                   or {YEARLY} / year (save {SAVING}). Autopay, cancel anytime
                 </span>
+                <span className="mt-2 block text-xs text-paper/60">
+                  <Both usd="Pay by card: Visa, Mastercard, Amex" inr="Pay by UPI, UPI Autopay, cards or netbanking" />
+                </span>
               </p>
             </div>
+            <CurrencySwitch tone="dark" className="mt-5 animate-rise" />
           </div>
           <div className="relative mx-auto w-full max-w-md animate-rise" style={{ animationDelay: '200ms' }} aria-hidden="true">
             <div className="float-y rounded-[1.75rem] bg-surface p-6 text-ink shadow-[0_30px_80px_-30px_rgb(0_0_0/0.55)]">
@@ -155,7 +163,7 @@ export default async function GetVerifiedPage() {
                   </th>
                   <th scope="col" className="border-l border-line bg-paper p-4 text-center align-top sm:p-6">
                     <span className="block font-display text-lg font-semibold text-ink sm:text-xl">Free</span>
-                    <span className="mt-1 block text-sm font-normal text-ink-soft">{formatPrice(0)}</span>
+                    <span className="mt-1 block text-sm font-normal text-ink-soft"><Amount usd={0} inr={0} /></span>
                   </th>
                   <th scope="col" className="bg-night p-4 text-center align-top text-paper sm:p-6">
                     <span className="flex items-center justify-center gap-1.5 font-display text-lg font-semibold sm:text-xl">
@@ -276,7 +284,7 @@ export default async function GetVerifiedPage() {
           </Reveal>
           <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {[
-              { icon: Wallet, title: 'Join the plan', text: `Start the ${VERIFIED_PLAN.name} for ${PRICE} a month from your company dashboard.` },
+              { icon: Wallet, title: 'Join the plan', text: <>Start the {VERIFIED_PLAN.name} for {PRICE} a month from your company dashboard.</> },
               { icon: FileCheck2, title: 'Share your documents', text: 'Send your business documents, such as GST and registration, so our team can confirm your company.' },
               { icon: BadgeCheck, title: 'Get your badge', text: 'Once our team confirms your business, the Verified badge goes live and you move above other companies.' },
             ].map((step, index) => (
@@ -355,7 +363,7 @@ function PlanCell({ value }: { value: boolean | string }) {
   return <span className="text-sm font-medium text-ink">{value}</span>;
 }
 
-const buildFaq = (PRICE: string, YEARLY: string, SAVING: string, SPONSOR_PRICE: string) => [
+const buildFaq = (prices: AllPrices) => [
   {
     q: 'What is the Verified plan?',
     a: 'A paid plan for companies. Our team checks your business, and you get the Verified badge, a place above other companies, unlimited project briefs with client contact details and promotion by our team.',
@@ -363,7 +371,11 @@ const buildFaq = (PRICE: string, YEARLY: string, SAVING: string, SPONSOR_PRICE: 
   { q: 'Who should join?', a: 'Any agency, studio or service firm listed on Accelfied that wants more clients to trust and find it.' },
   {
     q: 'What does it cost?',
-    a: `${PRICE} a month, or ${YEARLY} a year (save ${SAVING}), with GST already included. Payment is by autopay: Razorpay charges you at the start of each month or year until you cancel. You get an invoice for every payment, with the GST shown separately.`,
+    a: `${bothPrices(prices, 'monthly')} a month, or ${bothPrices(prices, 'yearly')} a year, with GST already included. Payment is by autopay: Razorpay takes each payment at the start of the month or year until you cancel. You get an invoice for every payment, with the GST shown separately.`,
+  },
+  {
+    q: 'How can I pay?',
+    a: 'Companies in India pay in rupees by UPI, UPI Autopay, cards or netbanking. For UPI Autopay you approve the mandate once in your UPI app and renewals are taken by themselves. Companies outside India pay in US dollars by card. We pick the currency from your country, and you can switch between ₹ and $ on the page.',
   },
   {
     q: 'What is Premier Verified?',
@@ -371,7 +383,7 @@ const buildFaq = (PRICE: string, YEARLY: string, SAVING: string, SPONSOR_PRICE: 
   },
   {
     q: 'What is a sponsored place?',
-    a: `An add-on that shows your company at the top of one directory page for ${SPONSOR_PRICE} a month, GST included. Each page has ${SPONSORED_PLACE.perPage} places and sponsored companies are always labelled.`,
+    a: `An add-on that shows your company at the top of one directory page for ${bothPrices(prices, 'sponsorMonthly')} a month, GST included. Each page has ${SPONSORED_PLACE.perPage} places and sponsored companies are always labelled.`,
   },
   {
     q: 'How long does verification take?',

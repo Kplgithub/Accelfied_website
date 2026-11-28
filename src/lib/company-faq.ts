@@ -1,5 +1,6 @@
 import type { LivePlanPrices } from './data';
-import { FREE_BRIEFS, formatPrice, SPONSORED_PLACE } from './verified-plan';
+import { bothPrices } from './currency';
+import { FREE_BRIEFS, SPONSORED_PLACE } from './verified-plan';
 
 export interface FaqItem {
   q: string;
@@ -17,8 +18,8 @@ export interface FaqTopic {
  * Prices come from the live plan prices (set in admin), never typed in here.
  */
 export function companyFaq(prices: LivePlanPrices): FaqTopic[] {
-  const PRICE = formatPrice(prices.monthly);
-  const YEARLY = formatPrice(prices.yearly);
+  const PRICE = bothPrices(prices, 'monthly');
+  const YEARLY = bothPrices(prices, 'yearly');
   return [
   {
     id: 'getting-started',
@@ -118,7 +119,7 @@ export function companyFaq(prices: LivePlanPrices): FaqTopic[] {
     items: [
       {
         q: 'What does Verified give me?',
-        a: `Our team checks your business and you get the Verified badge, a higher place in lists, unlimited project briefs with client contact details and a feature blog post written by our team. It costs ${PRICE} a month or ${YEARLY} a year, GST included.`,
+        a: `Our team checks your business and you get the Verified badge, a higher place in lists, unlimited project briefs with client contact details and a feature blog post written by our team. It costs ${PRICE} a month or ${YEARLY} a year, GST included. In India you pay in rupees by UPI, UPI Autopay, cards or netbanking; elsewhere in US dollars by card.`,
       },
       {
         q: 'What is Premier Verified?',
@@ -126,7 +127,7 @@ export function companyFaq(prices: LivePlanPrices): FaqTopic[] {
       },
       {
         q: 'What is a sponsored place?',
-        a: `A labelled spot at the top of one directory page for ${formatPrice(prices.sponsorMonthly)} a month. Each page has only ${SPONSORED_PLACE.perPage} places.`,
+        a: `A labelled spot at the top of one directory page for ${bothPrices(prices, 'sponsorMonthly')} a month. Each page has only ${SPONSORED_PLACE.perPage} places.`,
       },
       {
         q: 'Can I cancel?',

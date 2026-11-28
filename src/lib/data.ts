@@ -1,4 +1,5 @@
 import 'server-only';
+import { type AllPrices, type Currency, type CurrencyPrices, CURRENCIES, FALLBACK_PRICES } from './currency';
 import { cacheLife, cacheTag } from 'next/cache';
 import { ApiError, apiGet } from './api';
 import type {
@@ -365,27 +366,35 @@ export async function getReviewInvite(token: string): Promise<{ companySlug: str
   }
 }
 
-export interface LivePlanPrices {
-  monthly: number;
-  yearly: number;
-  sponsorMonthly: number;
-}
+/** Every price in both currencies, in the smallest unit (paise, cents), GST included. */
+export type LivePlanPrices = AllPrices;
 
-/** Current USD plan prices from the API (in whole dollars, e.g. 6, 59, 29). */
+type ApiPrices = Record<'verified-monthly' | 'verified-yearly' | 'sponsor-monthly' | 'company-post', Record<Currency, number>>;
+
+const goodPrice = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0;
+
+/** The prices set on the admin Plan and prices page; each one falls back on its own if missing. */
 export async function getPlanPrices(): Promise<LivePlanPrices> {
   'use cache';
   cacheLife({ stale: 60, revalidate: 300, expire: 3_600 });
   cacheTag('site');
+  const out: AllPrices = { USD: { ...FALLBACK_PRICES.USD }, INR: { ...FALLBACK_PRICES.INR } };
   try {
-    const { plans } = await apiGet<{
-      plans: Record<'verified-monthly' | 'verified-yearly' | 'sponsor-monthly', { total: number }>;
-    }>('/v1/billing/plans');
-    return {
-      monthly: plans['verified-monthly'].total / 100,
-      yearly: plans['verified-yearly'].total / 100,
-      sponsorMonthly: plans['sponsor-monthly'].total / 100,
-    };
+    const { prices } = await apiGet<{ prices?: Partial<ApiPrices> }>('/v1/billing/plans');
+    const map: Array<[keyof CurrencyPrices, keyof ApiPrices]> = [
+      ['monthly', 'verified-monthly'],
+      ['yearly', 'verified-yearly'],
+      ['sponsorMonthly', 'sponsor-monthly'],
+      ['post', 'company-post'],
+    ];
+    for (const currency of CURRENCIES) {
+      for (const [key, item] of map) {
+        const value = prices?.[item]?.[currency];
+        if (goodPrice(value)) out[currency][key] = value;
+      }
+    }
   } catch {
-    return { monthly: 6, yearly: 59, sponsorMonthly: 29 };
+    // The fallback prices above.
   }
+  return out;
 }

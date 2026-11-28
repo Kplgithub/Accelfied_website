@@ -8,7 +8,12 @@ import { NoCompany } from '@/components/dashboard/no-company';
 import { VerificationForm } from '@/components/dashboard/verification-form';
 import { VerifiedPlanChooser } from '@/components/dashboard/verified-plan-chooser';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { CurrencySeed } from '@/components/currency/currency-store';
+import { CurrencySwitch } from '@/components/currency/currency-switch';
+import { Both } from '@/components/currency/price';
 import { getMyBilling } from '@/lib/account-data';
+import type { Currency } from '@/lib/currency';
+import { pageCurrency } from '@/lib/currency-server';
 import { formatDay } from '@/lib/format';
 import { requireUser } from '@/lib/session';
 import type { Billing } from '@/lib/types';
@@ -33,6 +38,7 @@ export default async function VerifiedPlanPage() {
   }
 
   const paying = Boolean(subscription && (PAYING_STATUSES as readonly string[]).includes(subscription.status));
+  const currency = await pageCurrency(company.countryCode);
   const step = !paying ? 1 : verification?.status === 'approved' && company.verified ? 4 : verification && verification.status !== 'rejected' ? 3 : 2;
 
   return (
@@ -55,7 +61,7 @@ export default async function VerifiedPlanPage() {
       />
       <Steps current={step} />
       <div className="mt-6 space-y-6">
-        {step === 1 && <PlanPanel billing={billing} user={user} />}
+        {step === 1 && <PlanPanel billing={billing} user={user} currency={currency} />}
         {step === 2 && (
           <Panel title="Share your business details">
             {verification?.status === 'rejected' ? (
@@ -108,13 +114,14 @@ export default async function VerifiedPlanPage() {
   );
 }
 
-function PlanPanel({ billing, user }: { billing: Billing; user: { firstName: string; lastName: string; email: string } }) {
+function PlanPanel({ billing, user, currency }: { billing: Billing; user: { firstName: string; lastName: string; email: string }; currency: Currency }) {
   const { company, subscription } = billing;
   if (!company) return null;
   const live = company.status === 'published';
-  const plans = billing.plans;
-  const plan = plans.monthly;
-  const yearlySaving = plans.monthly.total * 12 - plans.yearly.total;
+  const { prices } = billing;
+  const plan = prices.USD.monthly;
+  const both = (render: (c: Currency) => string) => <Both usd={render('USD')} inr={render('INR')} />;
+  const saving = (c: Currency) => prices[c].monthly.total * 12 - prices[c].yearly.total;
   return (
     <Panel>
       {subscription?.status === 'halted' && (
@@ -135,11 +142,11 @@ function PlanPanel({ billing, user }: { billing: Billing; user: { firstName: str
         <div>
           <p className="font-display text-2xl font-semibold text-ink">{plan.name}</p>
           <p className="mt-1 text-ink-soft">
-            <span className="font-display text-3xl font-semibold text-ink">{formatWhole(plan.total, plan.currency)}</span> / month, or{' '}
-            {formatWhole(plans.yearly.total, plans.yearly.currency)} / year. GST included.
+            <span className="font-display text-3xl font-semibold text-ink">{both((c) => formatWhole(prices[c].monthly.total, c))}</span> / month, or{' '}
+            {both((c) => formatWhole(prices[c].yearly.total, c))} / year. GST included.
           </p>
           <p className="mt-1 text-sm text-ink-faint">
-            Paying yearly saves {formatWhole(yearlySaving, plan.currency)}. Every payment gets an invoice with the GST shown separately.
+            Paying yearly saves {both((c) => formatWhole(saving(c), c))}. Every payment gets an invoice with the GST shown separately.
           </p>
         </div>
         <div className="lg:w-[26rem] lg:shrink-0 lg:text-right">
@@ -148,7 +155,11 @@ function PlanPanel({ billing, user }: { billing: Billing; user: { firstName: str
           ) : !billing.enabled ? (
             <PlanBlocked text="Online payment is being set up." />
           ) : (
-            <VerifiedPlanChooser plans={billing.plans} companyName={company.name} name={`${user.firstName} ${user.lastName}`} email={user.email} />
+            <>
+              <CurrencySeed currency={currency} />
+              <CurrencySwitch initial={currency} className="mb-3 lg:justify-end" />
+              <VerifiedPlanChooser prices={prices} currency={currency} companyName={company.name} name={`${user.firstName} ${user.lastName}`} email={user.email} />
+            </>
           )}
         </div>
       </div>
@@ -183,8 +194,11 @@ function PlanBlocked({ text }: { text: string }) {
 function RenewalPanel({ billing }: { billing: Billing }) {
   const { subscription } = billing;
   if (!subscription) return null;
-  const plan = billing.plans[subscription.interval ?? 'monthly'];
-  const period = plan.interval === 'yearly' ? 'year' : 'month';
+  // A plan keeps the currency and price it started with, even after prices change.
+  const currency = subscription.currency ?? 'USD';
+  const interval = subscription.interval ?? 'monthly';
+  const amount = subscription.amount ?? billing.prices[currency][interval].total;
+  const period = interval === 'yearly' ? 'year' : 'month';
   return (
     <Panel title="Your plan">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -194,8 +208,8 @@ function RenewalPanel({ billing }: { billing: Billing }) {
               ? `Cancelled. Your plan and badge stay on until ${formatDay(subscription.currentEnd)}.`
               : `Cancelled. Your plan stays on until the end of this ${period}.`
             : subscription.currentEnd
-              ? `Next payment of ${formatMoney(plan.total, plan.currency)} on ${formatDay(subscription.currentEnd)}.`
-              : `Renews every ${period} at ${formatMoney(plan.total, plan.currency)}.`}
+              ? `Next payment of ${formatMoney(amount, currency)} on ${formatDay(subscription.currentEnd)}.`
+              : `Renews every ${period} at ${formatMoney(amount, currency)}.`}
         </p>
         {!subscription.cancelAtCycleEnd && (
           <details className="group shrink-0">

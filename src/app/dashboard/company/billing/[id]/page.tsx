@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { PrintButton } from '@/components/dashboard/print-button';
 import { getMyInvoice } from '@/lib/account-data';
 import { formatDay } from '@/lib/format';
+import { paidByLabel } from '@/lib/currency';
 import { formatMoney } from '@/lib/verified-plan';
 
 export const metadata: Metadata = { title: 'Invoice' };
@@ -65,7 +66,9 @@ export default async function InvoicePage({ params }: PageProps<'/dashboard/comp
           </div>
           <div className="sm:text-right">
             <h2 className="text-xs font-semibold tracking-[0.14em] text-ink-faint uppercase">Payment</h2>
-            <p className="mt-2 text-ink-soft">Paid online by Razorpay</p>
+            <p className="mt-2 text-ink-soft">
+              Paid online by Razorpay{invoice.method ? `, ${paidByLabel(invoice.method, Boolean(invoice.periodEnd))}` : ''}
+            </p>
             <p className="mt-1 text-ink-soft break-all">Ref. {invoice.razorpayPaymentId}</p>
           </div>
         </section>
@@ -106,7 +109,7 @@ export default async function InvoicePage({ params }: PageProps<'/dashboard/comp
             </div>
           ))}
           <div className="flex justify-between gap-6 border-t border-line pt-2 text-lg font-semibold">
-            <dt>Total paid</dt>
+            <dt>Total paid ({invoice.currency})</dt>
             <dd>{formatMoney(invoice.total, invoice.currency)}</dd>
           </div>
         </dl>

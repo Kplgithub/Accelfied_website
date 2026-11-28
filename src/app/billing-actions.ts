@@ -2,6 +2,8 @@
 
 import { refresh } from 'next/cache';
 import { ApiError, apiSend } from '@/lib/api';
+import { type Currency, DEFAULT_CURRENCY, isCurrency } from '@/lib/currency';
+import { visitorCountry } from '@/lib/currency-server';
 import type { FormState } from '@/lib/form-state';
 import { getSessionToken } from '@/lib/session';
 import { clientIp, submit, text } from '@/lib/submit';
@@ -25,23 +27,31 @@ async function send<T>(path: string, body: unknown): Promise<Result<{ data: T }>
   }
 }
 
+/**
+ * The currency the buyer saw on the page (₹ or $) and where they are, for the admin Payments
+ * page. The API charges the price it has for that currency, never an amount from the browser.
+ */
+async function payingFrom(currency: unknown): Promise<{ currency: Currency; buyerCountry?: string }> {
+  const { country } = await visitorCountry();
+  return { currency: isCurrency(currency) ? currency : DEFAULT_CURRENCY, ...(country ? { buyerCountry: country } : {}) };
+}
+
 /** Creates the Razorpay subscription that Checkout then charges. */
-/** Everything is charged in US dollars. */
-export async function startVerifiedPlan(interval: 'monthly' | 'yearly' = 'monthly'): Promise<StartResult> {
+export async function startVerifiedPlan(interval: 'monthly' | 'yearly' = 'monthly', currency: Currency = DEFAULT_CURRENCY): Promise<StartResult> {
   const result = await send<{ subscriptionId: string; keyId: string }>('/v1/me/billing/subscribe', {
     interval: interval === 'yearly' ? 'yearly' : 'monthly',
-    currency: 'USD',
+    ...(await payingFrom(currency)),
   });
   return result.ok ? { ok: true, ...result.data } : result;
 }
 
 /** Opens checkout for a sponsored place on one directory page. */
-export async function startSponsorship(page: { service: string; country?: string; city?: string }): Promise<StartResult> {
+export async function startSponsorship(page: { service: string; country?: string; city?: string }, currency: Currency = DEFAULT_CURRENCY): Promise<StartResult> {
   const result = await send<{ subscriptionId: string; keyId: string }>('/v1/me/sponsorships', {
     service: String(page.service ?? ''),
     ...(page.country ? { country: String(page.country) } : {}),
     ...(page.city ? { city: String(page.city) } : {}),
-    currency: 'USD',
+    ...(await payingFrom(currency)),
   });
   return result.ok ? { ok: true, ...result.data } : result;
 }
