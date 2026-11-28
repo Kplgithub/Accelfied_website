@@ -3,6 +3,7 @@
 import { Lock } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { confirmPostPayment, type OrderResult } from '@/app/company-post-actions';
+import { trackPayment } from '@/app/payment-activity-actions';
 import { Button } from '../ui/button';
 
 const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -15,7 +16,7 @@ interface OrderResponse {
 
 interface CheckoutInstance {
   open(): void;
-  on(event: 'payment.failed', handler: (response: { error?: { description?: string } }) => void): void;
+  on(event: 'payment.failed', handler: (response: { error?: { description?: string; reason?: string } }) => void): void;
 }
 
 type CheckoutConstructor = new (options: Record<string, unknown>) => CheckoutInstance;
@@ -85,18 +86,27 @@ export function PostCheckout({
         description,
         prefill: { name, email },
         theme: { color: '#C7362F' },
-        modal: { ondismiss: () => setBusy(false) },
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+            // After a payment Razorpay closes the window too; the API ignores "closed" on a paid checkout.
+            void trackPayment(order.orderId, 'closed');
+          },
+        },
         handler: (response: OrderResponse) =>
           startConfirm(async () => {
             const result = await confirmPostPayment(postId, response);
             setBusy(false);
             if (!result.ok) setMessage(result.message);
+            else void trackPayment(order.orderId, 'paid');
           }),
       });
       checkout.on('payment.failed', (response) => {
+        void trackPayment(order.orderId, 'failed', [response.error?.description, response.error?.reason].filter(Boolean).join(' · '));
         setMessage(response.error?.description ? `Payment failed: ${response.error.description}` : 'Payment failed. You have not been charged.');
       });
       checkout.open();
+      void trackPayment(order.orderId, 'opened');
     } catch {
       setMessage('The payment window could not open. Check your connection and try again.');
       setBusy(false);

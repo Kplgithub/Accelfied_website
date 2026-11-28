@@ -3,6 +3,7 @@
 import { Lock } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { confirmVerifiedPayment, type StartResult } from '@/app/billing-actions';
+import { trackPayment } from '@/app/payment-activity-actions';
 import { Button } from '../ui/button';
 
 const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -15,7 +16,7 @@ interface CheckoutResponse {
 
 interface RazorpayInstance {
   open(): void;
-  on(event: 'payment.failed', handler: (response: { error?: { description?: string } }) => void): void;
+  on(event: 'payment.failed', handler: (response: { error?: { description?: string; reason?: string } }) => void): void;
 }
 
 declare global {
@@ -87,18 +88,27 @@ export function VerifiedCheckout({
         description,
         prefill: { name, email },
         theme: { color: '#C7362F' },
-        modal: { ondismiss: () => setBusy(false) },
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+            // After a payment Razorpay closes the window too; the API ignores "closed" on a paid checkout.
+            void trackPayment(plan.subscriptionId, 'closed');
+          },
+        },
         handler: (response: CheckoutResponse) =>
           startConfirm(async () => {
             const result = await confirmVerifiedPayment(response);
             setBusy(false);
             if (!result.ok) setMessage(result.message);
+            else void trackPayment(plan.subscriptionId, 'paid');
           }),
       });
       checkout.on('payment.failed', (response) => {
+        void trackPayment(plan.subscriptionId, 'failed', [response.error?.description, response.error?.reason].filter(Boolean).join(' · '));
         setMessage(response.error?.description ? `Payment failed: ${response.error.description}` : 'Payment failed. You have not been charged.');
       });
       checkout.open();
+      void trackPayment(plan.subscriptionId, 'opened');
     } catch {
       setMessage('The payment window could not open. Check your connection and try again.');
       setBusy(false);
