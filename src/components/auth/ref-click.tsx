@@ -4,6 +4,16 @@ import { useEffect } from 'react';
 
 const REF = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEEN_KEY = 'af_ref_seen';
+/** The personal link this browser came from, until the visitor makes an account (see RefSignup). */
+export const JOIN_REF_KEY = 'af_join_ref';
+
+function rememberJoinRef(ref: string): void {
+  try {
+    localStorage.setItem(JOIN_REF_KEY, JSON.stringify({ ref, at: Date.now() }));
+  } catch {
+    // Storage blocked: the signup just is not linked to the personal link.
+  }
+}
 let sentThisLoad = false;
 
 /** True the first time this tab opens the link, so a refresh is not counted twice. */
@@ -31,6 +41,7 @@ export function RefClick() {
     const ref = url.searchParams.get('ref')?.trim().toLowerCase() ?? '';
     if (!ref) return;
     sentThisLoad = true;
+    if (REF.test(ref) && ref.length <= 100) rememberJoinRef(ref);
     if (REF.test(ref) && ref.length <= 100 && firstInThisTab(ref)) {
       const data = JSON.stringify({ ref });
       if (!navigator.sendBeacon?.('/api/ref-click', new Blob([data], { type: 'application/json' }))) {
