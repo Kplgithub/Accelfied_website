@@ -25,8 +25,8 @@ export async function DirectoryResults({
   query: DirectoryQuery;
   basePath: string;
   fixed?: FixedKey[];
-  /** Listing tabs pinned above the filter bar; gets the number of companies found. */
-  tabs?: (total: number) => ReactNode;
+  /** Listing tabs pinned above the filter bar. */
+  tabs?: ReactNode;
 }) {
   const placeFixed = fixed.includes('country');
   const filtered = hasActiveFilters(placeFixed ? { ...query, country: undefined, city: undefined } : query);
@@ -53,7 +53,7 @@ export async function DirectoryResults({
     <>
       {page.page === 1 && page.items.length > 0 && <JsonLd data={itemListLd(page.items)} />}
       {tabs ? (
-        <ListingBar tabs={tabs(page.total)}>
+        <ListingBar tabs={tabs}>
           <DirectoryFilters countries={countries} showSearch={!query.service} showLocation={!placeFixed} total={page.total} />
         </ListingBar>
       ) : (
@@ -83,7 +83,6 @@ export async function DirectoryResults({
             ))}
           </div>
           <Pagination page={page.page} totalPages={page.totalPages} hrefFor={hrefFor} />
-          <PageRange page={page.page} limit={page.limit} shown={page.items.length} total={page.total} />
           <ListImpressions slugs={page.items.map((company) => company.slug)} offset={(page.page - 1) * page.limit} />
         </>
       ) : (
@@ -102,16 +101,6 @@ export async function DirectoryResults({
   );
 }
 
-/** "Showing 1–50 of 91 companies" under the page numbers. */
-export function PageRange({ page, limit, shown, total }: { page: number; limit: number; shown: number; total: number }) {
-  if (total <= shown) return null;
-  const from = (page - 1) * limit + 1;
-  return (
-    <p className="mt-3 text-center text-[12.5px] text-ink-faint">
-      Showing {from.toLocaleString('en-IN')}–{(from + shown - 1).toLocaleString('en-IN')} of {total.toLocaleString('en-IN')} companies
-    </p>
-  );
-}
 
 /** The companies shown, in order, so search engines can read the ranking as a list. */
 function itemListLd(items: Array<{ slug: string; name: string }>): Record<string, unknown> {

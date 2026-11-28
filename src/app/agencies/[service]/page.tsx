@@ -91,7 +91,7 @@ async function Results({ service, searchParams, content }: { service: string; se
     <DirectoryResults
       query={query}
       basePath={`/agencies/${service}`}
-      tabs={(total) => <ListingTabs content={content} total={total} hasPosts={content.posts.length > 0} />}
+      tabs={<ListingTabs content={content} hasPosts={content.posts.length > 0} />}
     />
   );
 }
