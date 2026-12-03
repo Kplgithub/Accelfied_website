@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { CompanyLogo } from '@/components/company/company-logo';
 import { ReviewWizard } from '@/components/forms/review-wizard';
+import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { getCompanies, getCompany, getReviewInvite, getServiceGroups } from '@/lib/data';
 import { getCurrentUser } from '@/lib/session';
-import { getMyReviewDraft } from '@/lib/account-data';
+import { getMyReviewDraft, hasReviewedCompany } from '@/lib/account-data';
 import { FormSkeleton } from '@/components/skeleton/public';
 
 export const metadata: Metadata = {
@@ -42,7 +43,8 @@ async function ReviewContent({ searchParams }: Pick<PageProps<'/write-a-review'>
 
   const inviteToken = typeof params.invite === 'string' && /^[\w-]{16,200}$/.test(params.invite) ? params.invite : '';
   const [groups, user, invite] = await Promise.all([getServiceGroups(), getCurrentUser(), inviteToken ? getReviewInvite(inviteToken) : null]);
-  const draft = user ? await getMyReviewDraft(`/write-a-review?company=${company.slug}`, company.slug).catch(() => null) : null;
+  const alreadyReviewed = user ? await hasReviewedCompany(`/write-a-review?company=${company.slug}`, company.slug).catch(() => false) : false;
+  const draft = user && !alreadyReviewed ? await getMyReviewDraft(`/write-a-review?company=${company.slug}`, company.slug).catch(() => null) : null;
   const here = `/write-a-review?company=${company.slug}${invite ? `&invite=${inviteToken}` : ''}`;
   return (
     <>
@@ -58,7 +60,14 @@ async function ReviewContent({ searchParams }: Pick<PageProps<'/write-a-review'>
           )}
         </div>
       </header>
-      {user ? (
+      {user && alreadyReviewed ? (
+        <EmptyState
+          title={`You have already reviewed ${company.name}`}
+          action={<ButtonLink href="/dashboard/reviews">See my reviews</ButtonLink>}
+        >
+          Each client can review a company once. Your review is with our team or already live, and you will see its status under My reviews.
+        </EmptyState>
+      ) : user ? (
         <div className="mx-auto max-w-3xl rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10">
           <ReviewWizard
             draft={draft}

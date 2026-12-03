@@ -165,3 +165,9 @@ export async function getMyReviewDraft(returnTo: string, slug: string): Promise<
   const { token } = await requireUser(returnTo);
   return (await apiPrivateGet<{ draft: ReviewDraft | null }>(`/v1/me/review-drafts/${encodeURIComponent(slug)}`, token)).draft;
 }
+
+/** True when the signed-in client already has a pending or published review for this company. */
+export async function hasReviewedCompany(returnTo: string, slug: string): Promise<boolean> {
+  const { token } = await requireUser(returnTo);
+  return (await apiPrivateGet<{ reviewed: boolean }>(`/v1/me/reviews/status/${encodeURIComponent(slug)}`, token)).reviewed;
+}
