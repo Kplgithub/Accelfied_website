@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatDate } from '@/lib/format';
 import type { AuthoredReview, OwnedReview } from '@/lib/types';
+import { ButtonLink } from '../ui/button';
 import { Stars } from '../ui/stars';
 import { StatusPill } from './bits';
 
@@ -43,6 +44,13 @@ export function MyReviewCard({ review }: { review: OwnedReview | AuthoredReview 
         Submitted {formatDate(review.submittedAt)}
         {review.publishedAt && ` · Published ${formatDate(review.publishedAt)}`}
       </p>
+      {company && review.status !== 'rejected' && (
+        <div className="mt-4">
+          <ButtonLink href={`/dashboard/reviews/${review.id}/edit`} variant="secondary" size="sm">
+            Edit review
+          </ButtonLink>
+        </div>
+      )}
     </article>
   );
 }

@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, Check, LogOut, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { submitReview } from '@/app/actions';
+import { submitReview, updateReview } from '@/app/actions';
 import { discardReviewDraft, saveReviewDraft, type DraftAnswers } from '@/app/review-draft-actions';
 import { initialFormState } from '@/lib/form-state';
 import { BUDGETS, INDUSTRIES, TEAM_SIZES } from '@/lib/labels';
@@ -20,6 +20,8 @@ interface Props {
   account: { name: string; email: string };
   invite?: string;
   draft: ReviewDraft | null;
+  /** Set when the client is changing a review they already sent, instead of writing a new one. */
+  editId?: string;
 }
 
 const MIN_STORY = 40;
@@ -88,10 +90,10 @@ function check(step: number, a: DraftAnswers): Record<string, string> {
   return errors;
 }
 
-export function ReviewWizard({ company, groups, account, invite, draft }: Props) {
+export function ReviewWizard({ company, groups, account, invite, draft, editId }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, action] = useActionState(submitReview, initialFormState);
+  const [state, action] = useActionState(editId ? updateReview.bind(null, editId) : submitReview, initialFormState);
   const saved = draft?.answers ?? {};
   const str = (key: string) => (typeof saved[key] === 'string' ? (saved[key] as string) : '');
   const [step, setStep] = useState(() => Math.min(Math.max(draft?.step ?? 0, 0), LAST));
@@ -128,12 +130,12 @@ export function ReviewWizard({ company, groups, account, invite, draft }: Props)
   }
 
   useEffect(() => {
-    if (state.status === 'success') void discardReviewDraft(company.slug);
-  }, [state.status, company.slug]);
+    if (state.status === 'success' && !editId) void discardReviewDraft(company.slug);
+  }, [state.status, company.slug, editId]);
 
   if (state.status === 'success') {
     return (
-      <SuccessPanel title="Waiting for review to be published" message={state.message} steps={['Submitted', 'Our team is verifying', 'Published on the profile']}>
+      <SuccessPanel title={editId ? 'Your changes are with our team' : 'Waiting for review to be published'} message={state.message} steps={[editId ? 'Changes saved' : 'Submitted', 'Our team is verifying', 'Published on the profile']}>
         <ButtonLink href={`/profile/${company.slug}`} variant="secondary">
           Back to {company.name}
         </ButtonLink>
@@ -157,7 +159,7 @@ export function ReviewWizard({ company, groups, account, invite, draft }: Props)
         return;
       }
       // Quietly keep progress, so a closed tab never loses the review.
-      void saveReviewDraft(company.slug, next, answers);
+      if (!editId) void saveReviewDraft(company.slug, next, answers);
     } else {
       setClientErrors({});
     }
@@ -195,6 +197,11 @@ export function ReviewWizard({ company, groups, account, invite, draft }: Props)
           Step <span className="font-semibold text-ink">{step + 1}</span> of {STEPS.length}
           <span className="hidden sm:inline"> · {STEPS[step]!.title}</span>
         </p>
+        {editId ? (
+          <ButtonLink href="/dashboard/reviews" variant="secondary" size="sm">
+            Cancel
+          </ButtonLink>
+        ) : (
         <button
           type="button"
           onClick={() => setConfirmExit(true)}
@@ -203,6 +210,7 @@ export function ReviewWizard({ company, groups, account, invite, draft }: Props)
           <LogOut className="size-4" aria-hidden="true" />
           Save &amp; exit
         </button>
+        )}
       </div>
       <div
         className="mb-10 h-1.5 overflow-hidden rounded-full bg-paper-deep"

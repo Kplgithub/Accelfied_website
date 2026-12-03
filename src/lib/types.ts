@@ -177,6 +177,14 @@ export interface AuthoredReview extends OwnedReview {
   company: { slug: string; name: string; published: boolean } | null;
 }
 
+/** One of the client's own reviews, with everything the edit form needs. */
+export interface OwnReview extends OwnedReview {
+  anonymous: boolean;
+  startedOn: string;
+  endedOn: string | null;
+  company: { slug: string; name: string };
+}
+
 export interface Lead {
   id: string;
   serviceSlug: string;
