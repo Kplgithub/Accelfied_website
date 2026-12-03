@@ -72,6 +72,55 @@ export async function submitReview(_prev: FormState, form: FormData): Promise<Fo
   );
 }
 
+/** Saves changes to a review the client already sent. It goes back to our team for a check. */
+export async function updateReview(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const ongoing = form.get('project.ongoing') === 'on';
+  const score = (key: string) => Number.parseInt(text(form, key), 10) || undefined;
+  const payload = {
+    companySlug: text(form, 'companySlug'),
+    invite: optional(form, 'invite'),
+    reviewer: {
+      name: text(form, 'reviewer.name'),
+      jobTitle: text(form, 'reviewer.jobTitle'),
+      companyName: text(form, 'reviewer.companyName'),
+      industry: text(form, 'reviewer.industry'),
+      companySize: text(form, 'reviewer.companySize'),
+      location: text(form, 'reviewer.location'),
+      anonymous: form.get('reviewer.anonymous') === 'on',
+    },
+    project: {
+      title: text(form, 'project.title'),
+      serviceSlug: text(form, 'project.serviceSlug'),
+      budget: text(form, 'project.budget'),
+      startedOn: text(form, 'project.startedOn'),
+      endedOn: ongoing ? undefined : optional(form, 'project.endedOn'),
+      ongoing,
+    },
+    ratings: {
+      overall: score('ratings.overall'),
+      quality: score('ratings.quality'),
+      schedule: score('ratings.schedule'),
+      cost: score('ratings.cost'),
+      willingToRefer: score('ratings.willingToRefer'),
+    },
+    content: {
+      background: text(form, 'content.background'),
+      challenge: text(form, 'content.challenge'),
+      solution: text(form, 'content.solution'),
+      results: text(form, 'content.results'),
+    },
+    consent: form.get('consent') === 'on' ? true : undefined,
+    companyFax: text(form, 'companyFax'),
+  };
+  return submit(
+    `/v1/me/reviews/${encodeURIComponent(id)}`,
+    payload,
+    form,
+    'Thank you. Your changes were saved and our team will check the review again before it shows on the profile.',
+    'PUT',
+  );
+}
+
 export async function applyForListing(_prev: FormState, form: FormData): Promise<FormState> {
   const services = [0, 1, 2, 3, 4]
     .map((index) => ({ slug: text(form, `services.${index}.slug`), percent: Number(text(form, `services.${index}.percent`)) }))

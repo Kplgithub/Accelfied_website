@@ -15,6 +15,7 @@ import type {
   Invoice,
   OwnedCompany,
   OwnedReview,
+  OwnReview,
   Page,
   ReviewInvite,
   SavedCompany,
@@ -170,4 +171,15 @@ export async function getMyReviewDraft(returnTo: string, slug: string): Promise<
 export async function hasReviewedCompany(returnTo: string, slug: string): Promise<boolean> {
   const { token } = await requireUser(returnTo);
   return (await apiPrivateGet<{ reviewed: boolean }>(`/v1/me/reviews/status/${encodeURIComponent(slug)}`, token)).reviewed;
+}
+
+/** One review the signed-in client wrote, for the edit page. Null when it is not theirs. */
+export async function getMyReview(returnTo: string, id: string): Promise<OwnReview | null> {
+  const { token } = await requireUser(returnTo);
+  try {
+    return await apiPrivateGet(`/v1/me/reviews/${encodeURIComponent(id)}`, token);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
