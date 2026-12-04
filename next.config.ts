@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Static pictures in /public never change under the same name, so browsers may keep them for a month
+  // (the default is to check again on every visit, which showed up as a slow grain texture on each page).
+  async headers() {
+    const longCache = [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }];
+    return [
+      { source: '/grain.png', headers: longCache },
+      { source: '/logo.png', headers: longCache },
+      { source: '/images/:path*', headers: longCache },
+    ];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
