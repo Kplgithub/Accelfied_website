@@ -19,32 +19,43 @@ import { CLIENT_URL, dashboardBase, type DashboardRole, isDashboardPath, SITE_UR
  * and known slugs are remembered here for a minute.
  */
 const API_URL = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
-const KNOWN_TTL_MS = 60_000;
-const MISSING_TTL_MS = 30_000;
-const MAX_REMEMBERED = 5_000;
+const KNOWN_TTL_MS = 300_000;
+const MISSING_TTL_MS = 60_000;
+const MAX_REMEMBERED = 1_000;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const remembered = new Map<string, { exists: boolean; until: number }>();
+const inFlight = new Map<string, Promise<boolean>>();
 
 async function profileExists(slug: string): Promise<boolean> {
   const hit = remembered.get(slug);
   if (hit && hit.until > Date.now()) return hit.exists;
-  let exists = true;
-  try {
-    const res = await fetch(`${API_URL}/v1/companies/${slug}`, {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(3_000),
-    });
-    // Only a clear "not found" hides the page. Any API trouble lets the page render as usual.
-    exists = res.status !== 404;
-    await res.body?.cancel();
-  } catch {
-    return true;
-  }
-  if (remembered.size >= MAX_REMEMBERED) remembered.delete(remembered.keys().next().value as string);
-  remembered.set(slug, { exists, until: Date.now() + (exists ? KNOWN_TTL_MS : MISSING_TTL_MS) });
-  return exists;
+  const pending = inFlight.get(slug);
+  if (pending) return pending;
+
+  const check = (async () => {
+    let exists = true;
+    try {
+      const res = await fetch(`${API_URL}/v1/companies/${slug}`, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(3_000),
+      });
+      // Only a clear "not found" hides the page. Any API trouble lets the page render as usual.
+      exists = res.status !== 404;
+      await res.body?.cancel();
+    } catch {
+      return true;
+    }
+    if (remembered.size >= MAX_REMEMBERED) remembered.delete(remembered.keys().next().value as string);
+    remembered.set(slug, { exists, until: Date.now() + (exists ? KNOWN_TTL_MS : MISSING_TTL_MS) });
+    return exists;
+  })().finally(() => {
+    inFlight.delete(slug);
+  });
+
+  inFlight.set(slug, check);
+  return check;
 }
 
 const hostOf = (url: string) => (url ? new URL(url).host : '');

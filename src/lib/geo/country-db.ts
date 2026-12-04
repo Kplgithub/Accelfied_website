@@ -30,7 +30,9 @@ const REFRESH_AFTER_MS = 30 * 24 * 3600_000;
 const RETRY_AFTER_MS = 12 * 3600_000;
 const MAX_BYTES = 80 * 1024 * 1024;
 const MIN_BYTES = 1024 * 1024;
-const AUTO_REFRESH = process.env.GEO_DB_REFRESH !== 'off' && process.env.NEXT_PHASE !== 'phase-production-build' && process.env.NODE_ENV !== 'test';
+// Opt-in only: downloading and gunzipSync-ing an up-to-80 MB .mmdb inside the live web process
+// spikes RAM and blocks the event loop on small (1 GB) servers.
+const AUTO_REFRESH = process.env.GEO_DB_REFRESH === 'on' && process.env.NEXT_PHASE !== 'phase-production-build' && process.env.NODE_ENV !== 'test';
 
 /** Addresses whose country is not going to change; a list that gets them wrong is not used. */
 const KNOWN: Array<[string, string]> = [

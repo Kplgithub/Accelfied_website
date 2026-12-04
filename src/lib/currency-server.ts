@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
+import { connection } from 'next/server';
 import { CHOICE_COOKIE, type Currency, currencyForCountry, DEFAULT_CURRENCY, GEO_COOKIE, isCurrency, PREVIEW_COOKIE, UNKNOWN_COUNTRY } from './currency';
 import { countryOfIp } from './geo/country-db';
 
@@ -31,6 +32,7 @@ async function requestIp(): Promise<string | undefined> {
  */
 export async function visitorCountry(): Promise<{ country: string | null; source: 'preview' | 'address' | 'none' }> {
   try {
+    await connection();
     const jar = await cookies();
     const preview = previewCountry(jar.get(PREVIEW_COOKIE)?.value);
     if (preview) return { country: preview, source: 'preview' };
@@ -47,6 +49,7 @@ export async function visitorCountry(): Promise<{ country: string | null; source
  */
 export async function pageCurrency(homeCountry?: string | null): Promise<Currency> {
   try {
+    await connection();
     const jar = await cookies();
     const choice = jar.get(CHOICE_COOKIE)?.value;
     if (isCurrency(choice)) return choice;

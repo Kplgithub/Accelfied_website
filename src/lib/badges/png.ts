@@ -4,7 +4,7 @@ import { Resvg } from '@resvg/resvg-js';
 
 /** Rendered PNGs, newest last. Rendering a 2048px badge takes tens of milliseconds, so repeats come from memory. */
 const cache = new Map<string, Uint8Array>();
-const MAX_ENTRIES = 80;
+const MAX_ENTRIES = 20;
 
 /** PNG of an SVG at `width` pixels wide, transparent where the SVG has no fill. */
 export function svgToPng(svg: string, width: number): Uint8Array {
