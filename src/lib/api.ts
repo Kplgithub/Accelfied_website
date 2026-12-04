@@ -30,16 +30,13 @@ export function toQueryString(query: Query): string {
   return qs ? `?${qs}` : '';
 }
 
-/** True while `next build` prerenders pages (not while the live site serves visitors). */
-const IS_BUILD = process.env.NEXT_PHASE === 'phase-production-build';
-
 /**
- * During the build the site reads every company profile in a few minutes, far above the API's
- * per-address limit. The shared secret (same value as the API's WEBSITE_REVALIDATE_SECRET) lets
- * the API skip the limit for these reads. Never sent by the live site.
+ * The shared secret (same value as the API's WEBSITE_REVALIDATE_SECRET) lets the API skip the
+ * per-IP rate limit for server-side `apiGet` reads (both during `next build` and live SSR/ISR,
+ * where all requests from this web server otherwise share 127.0.0.1).
  */
 const BUILD_HEADERS: Record<string, string> =
-  IS_BUILD && process.env.REVALIDATE_SECRET ? { 'x-build-key': process.env.REVALIDATE_SECRET } : {};
+  process.env.REVALIDATE_SECRET ? { 'x-build-key': process.env.REVALIDATE_SECRET } : {};
 
 export async function apiGet<T>(path: string, query: Query = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}${toQueryString(query)}`, {
