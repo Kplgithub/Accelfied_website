@@ -27,9 +27,7 @@ import { Reveal } from '@/components/motion/reveal';
 import { ButtonLink } from '@/components/ui/button';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Container } from '@/components/ui/container';
-import { Stars } from '@/components/ui/stars';
-import { getPlanPrices, getPosts, getRecentReviews, getServiceGroups, getSiteSettings, getTeamPicks, type LivePlanPrices, type RecentReview } from '@/lib/data';
-import { formatDate, formatRating } from '@/lib/format';
+import { getPlanPrices, getPosts, getServiceGroups, getSiteSettings, getTeamPicks, type LivePlanPrices } from '@/lib/data';
 import { getHomeShowcase } from '@/lib/home-showcase';
 import { SITE_URL } from '@/lib/site';
 import { bothPrices } from '@/lib/currency';
@@ -69,9 +67,8 @@ const SITE_LD = [
 ];
 
 export default async function HomePage() {
-  const [groups, reviews, picks, posts, showcase] = await Promise.all([
+  const [groups, picks, posts, showcase] = await Promise.all([
     getServiceGroups(),
-    getRecentReviews(6),
     getTeamPicks(),
     getPosts({ limit: 3 }),
     getHomeShowcase(),
@@ -247,22 +244,6 @@ export default async function HomePage() {
 
       {/* 8. How reviews are verified */}
       <ReviewProcess />
-
-      {/* 9. Latest reviews */}
-      {reviews.length > 0 && (
-        <section className="grain border-y border-line bg-paper-deep py-20 lg:py-28">
-          <Container>
-            <SectionHeading eyebrow="Latest reviews" title="Straight from the people who hired them" />
-            <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((review, index) => (
-                <Reveal key={review.id} delay={(index % 3) * 90} className="h-full">
-                  <RecentReviewCard review={review} />
-                </Reveal>
-              ))}
-            </div>
-          </Container>
-        </section>
-      )}
 
       {/* 10. Cities, states and countries with live listings */}
       <LocationExplorer />
@@ -475,40 +456,6 @@ const homeFaq = (prices: LivePlanPrices) => [
   },
   { q: 'Can I sign in with Google or LinkedIn?', a: 'Yes. You can join or log in with Google, LinkedIn or your work email and a password.' },
 ];
-
-function RecentReviewCard({ review }: { review: RecentReview }) {
-  const quote = review.content.results || review.content.solution || review.content.challenge;
-  return (
-    <article className="lift flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-6">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2">
-          <span className="font-display text-xl font-semibold text-ink">{formatRating(review.ratings.overall)}</span>
-          <Stars value={review.ratings.overall} />
-        </span>
-        {review.verified && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
-            <BadgeCheck className="size-3.5" aria-hidden="true" /> Verified
-          </span>
-        )}
-      </div>
-      <h3 className="mt-4 font-display text-lg leading-snug font-semibold text-ink">{review.project.title}</h3>
-      <p className="mt-2 line-clamp-4 flex-1 text-[15px] leading-relaxed text-ink-soft">“{quote}”</p>
-      <div className="mt-5 border-t border-line pt-4 text-sm">
-        <p className="font-medium text-ink">{review.reviewer.name ?? 'Name withheld'}</p>
-        <p className="text-ink-soft">
-          {review.reviewer.jobTitle}
-          {review.reviewer.companyName && `, ${review.reviewer.companyName}`}
-        </p>
-        <p className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <Link href={`/profile/${review.company.slug}#reviews`} className="font-medium text-accent hover:underline">
-            Review of {review.company.name}
-          </Link>
-          {review.publishedAt && <span className="text-xs text-ink-faint">{formatDate(review.publishedAt)}</span>}
-        </p>
-      </div>
-    </article>
-  );
-}
 
 function AudienceCard({
   tone,
