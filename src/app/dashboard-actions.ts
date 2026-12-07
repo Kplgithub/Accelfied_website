@@ -45,6 +45,19 @@ export async function addPortfolioItem(_prev: FormState, form: FormData): Promis
   return andRefresh(await submit('/v1/me/company/portfolio', payload, form, 'Project added to your portfolio.'));
 }
 
+export async function updatePortfolioItem(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, 'id');
+  if (!/^[a-f\d]{24}$/i.test(id)) return { status: 'error', message: 'This project could not be found. Please reload the page.', nonce: Date.now() };
+  const payload = {
+    title: text(form, 'title'),
+    description: text(form, 'description'),
+    imageUrl: text(form, 'imageUrl'),
+    url: text(form, 'url'),
+    serviceSlug: text(form, 'serviceSlug'),
+  };
+  return andRefresh(await submit(`/v1/me/company/portfolio/${id}`, payload, form, 'Project updated. Changes show on your public profile within a minute.', 'PUT'));
+}
+
 export async function removePortfolioItem(form: FormData): Promise<void> {
   const id = text(form, 'id');
   const token = await getSessionToken();
