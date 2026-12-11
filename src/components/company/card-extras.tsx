@@ -79,55 +79,65 @@ export function CardHighlights({ items }: { items: Highlight[] }) {
     };
   }, [open]);
 
+  const openItem = items.find((item) => item.key === open);
+
+  return (
+    <div ref={root} className="card-highlights relative z-20 rounded-b-[1.3rem] border-t border-line px-4 pt-2 pb-3 @md:px-6">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] @md:-mx-6 @md:px-6 @3xl:mx-0 @3xl:grid @3xl:grid-cols-4 @3xl:overflow-visible @3xl:px-0 [&::-webkit-scrollbar]:hidden">
+        {items.map((item) => {
+          const Icon = ICONS[item.icon];
+          const isOpen = open === item.key;
+          const panelId = `${baseId}-${item.key}`;
+          return (
+            <div key={item.key} className="relative min-w-[72%] snap-start @md:min-w-[46%] @3xl:min-w-0">
+              <button
+                type="button"
+                onClick={() => setOpen(isOpen ? null : item.key)}
+                aria-expanded={isOpen}
+                aria-controls={`${panelId} ${panelId}-row`}
+                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-[14px] border px-2.5 py-2 text-left transition duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-paper motion-reduce:transform-none ${
+                  isOpen ? 'border-accent bg-accent-tint' : 'border-line bg-surface'
+                }`}
+              >
+                <span className={`grid size-[34px] shrink-0 place-items-center rounded-[10px] text-white ${TONES[item.tone]}`}>
+                  <Icon className="size-[17px]" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate font-display text-base leading-tight font-semibold text-ink">{item.value}</strong>
+                  <small className="block truncate text-xs text-ink-faint">{item.label}</small>
+                </span>
+                <ChevronDown className={`size-4 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180 text-accent' : 'text-ink-faint'}`} aria-hidden="true" />
+              </button>
+              {/* Wide cards: the panel opens in the page flow under its own tile, so the card grows to fit it. */}
+              {isOpen && <HighlightPanel id={panelId} item={item} className="mt-2 hidden @3xl:block" />}
+            </div>
+          );
+        })}
+      </div>
+      {/* Narrow cards scroll the tiles sideways, so the panel opens full width under the row instead. */}
+      {openItem && <HighlightPanel id={`${baseId}-${openItem.key}-row`} item={openItem} className="mt-2.5 @3xl:hidden" />}
+    </div>
+  );
+}
+
+function HighlightPanel({ id, item, className }: { id: string; item: Highlight; className: string }) {
   return (
     <div
-      ref={root}
-      className="card-highlights relative z-20 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto rounded-b-[1.3rem] border-t border-line px-4 pt-3 pb-3.5 [scrollbar-width:none] @md:px-6 @3xl:grid @3xl:grid-cols-4 @3xl:overflow-visible [&::-webkit-scrollbar]:hidden"
+      id={id}
+      role="region"
+      aria-label={`${item.value} ${item.label}`}
+      className={`rounded-2xl border border-line bg-surface p-3.5 text-[13px] leading-relaxed text-ink-soft shadow-[0_12px_24px_-18px_rgb(23_49_59/0.35)] motion-safe:animate-rise ${className}`}
     >
-      {items.map((item) => {
-        const Icon = ICONS[item.icon];
-        const isOpen = open === item.key;
-        const panelId = `${baseId}-${item.key}`;
-        return (
-          <div key={item.key} className="relative min-w-[72%] snap-start @md:min-w-[46%] @3xl:min-w-0">
-            <button
-              type="button"
-              onClick={() => setOpen(isOpen ? null : item.key)}
-              aria-expanded={isOpen}
-              aria-controls={panelId}
-              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-[14px] border px-2.5 py-2 text-left transition duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:bg-paper motion-reduce:transform-none ${
-                isOpen ? 'border-accent bg-accent-tint' : 'border-line bg-surface'
-              }`}
-            >
-              <span className={`grid size-[34px] shrink-0 place-items-center rounded-[10px] text-white ${TONES[item.tone]}`}>
-                <Icon className="size-[17px]" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate font-display text-base leading-tight font-semibold text-ink">{item.value}</strong>
-                <small className="block truncate text-xs text-ink-faint">{item.label}</small>
-              </span>
-              <ChevronDown className={`size-4 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180 text-accent' : 'text-ink-faint'}`} aria-hidden="true" />
-            </button>
-            <div
-              id={panelId}
-              role="region"
-              hidden={!isOpen}
-              className="fixed inset-x-4 bottom-4 z-50 rounded-2xl border border-line bg-surface p-3.5 text-[13px] leading-relaxed text-ink-soft shadow-[0_20px_36px_-16px_rgb(23_49_59/0.35)] @3xl:absolute @3xl:inset-x-0 @3xl:top-[calc(100%+8px)] @3xl:bottom-auto @3xl:min-w-60 motion-safe:animate-rise"
-            >
-              {item.detail}
-              {item.tags && item.tags.length > 0 && (
-                <span className="mt-2 flex flex-wrap gap-1.5">
-                  {item.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-paper px-2.5 py-0.5 text-xs font-medium text-ink-soft">
-                      {tag}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </div>
-          </div>
-        );
-      })}
+      {item.detail}
+      {item.tags && item.tags.length > 0 && (
+        <span className="mt-2 flex flex-wrap gap-1.5">
+          {item.tags.map((tag) => (
+            <span key={tag} className="rounded-full bg-paper px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+              {tag}
+            </span>
+          ))}
+        </span>
+      )}
     </div>
   );
 }
