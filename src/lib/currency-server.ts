@@ -10,13 +10,14 @@ import { countryOfIp } from './geo/country-db';
  * or null when it is missing, changed, expired or the secret is not set. Ordinary visitors
  * have no way to make one.
  */
-export function previewCountry(token: string | null | undefined, now = Date.now()): string | null {
+export function previewCountry(token: string | null | undefined, now?: number): string | null {
   const secret = process.env.REVALIDATE_SECRET;
   if (!secret || !token || token.length > 200) return null;
   const match = /^([A-Z]{2})\.(\d{1,12})\.([0-9a-f]{64})$/.exec(token);
   if (!match) return null;
   const [, country, expires, signature] = match;
-  if (Number(expires) * 1000 < now) return null;
+  // Read the clock only for a real-looking test token, so ordinary page renders never touch Date.now().
+  if (Number(expires) * 1000 < (now ?? Date.now())) return null;
   const expected = createHmac('sha256', secret).update(`currency-preview:${country}.${expires}`).digest('hex');
   return timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? country : null;
 }
