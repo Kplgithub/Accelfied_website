@@ -4,6 +4,7 @@ import { budgetLabel, teamSizeLabel } from '@/lib/labels';
 import type { Review } from '@/lib/types';
 import { Stars } from '../ui/stars';
 import { ReportReview } from './report-review';
+import { ReviewBody } from './review-body';
 
 const SCORES: Array<{ key: keyof Review['ratings']; label: string }> = [
   { key: 'quality', label: 'Quality' },
@@ -82,25 +83,18 @@ export function ReviewCard({ review, reportFrom }: { review: Review; reportFrom?
             </li>
           </ul>
 
-          <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-ink">
-            <Section title="Background">{review.content.background}</Section>
-            <Section title="The challenge">{review.content.challenge}</Section>
-            <Section title="The solution">{review.content.solution}</Section>
-            <Section title="Results">{review.content.results}</Section>
-          </div>
-          {review.publishedAt && <p className="mt-6 text-[13px] text-ink-faint">Published {formatDate(review.publishedAt)}</p>}
+          <ReviewBody
+            sections={[
+              { title: 'Background', text: review.content.background },
+              { title: 'The challenge', text: review.content.challenge },
+              { title: 'The solution', text: review.content.solution },
+              { title: 'Results', text: review.content.results },
+            ]}
+          />
+          {review.publishedAt && <p className="mt-5 text-[13px] text-ink-faint">Published {formatDate(review.publishedAt)}</p>}
           {reportFrom && <ReportReview reviewId={review.id} returnTo={reportFrom} />}
         </div>
       </div>
     </article>
-  );
-}
-
-function Section({ title, children }: { title: string; children: string }) {
-  return (
-    <section>
-      <h4 className="text-sm font-semibold text-ink">{title}</h4>
-      <p className="mt-1 whitespace-pre-line text-ink-soft">{children}</p>
-    </section>
   );
 }
