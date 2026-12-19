@@ -9,7 +9,7 @@ import { getRatingsUpdatedAt, getService, getServiceGroups } from '@/lib/data';
 import { parseDirectoryParams } from '@/lib/directory';
 import { serviceListing, type ListingContent } from '@/lib/listing';
 import { pagedCanonical } from '@/lib/page-param';
-import { findPlace, listedServices } from '@/lib/places';
+import { listedServices } from '@/lib/places';
 import { INDEX, NOINDEX } from '@/lib/robots';
 import { SITE_URL } from '@/lib/site';
 import { MAX_DESCRIPTION } from '@/lib/seo-text';
@@ -51,7 +51,7 @@ export default function ServiceDirectoryPage({ params, searchParams }: PageProps
 async function ServiceListing({ params, searchParams }: PageProps<'/agencies/[service]'>) {
   const service = await getService((await params).service);
   if (!service) notFound();
-  const [content, india, updatedAt] = await Promise.all([serviceListing(service), findPlace(service.slug, 'india'), getRatingsUpdatedAt()]);
+  const [content, updatedAt] = await Promise.all([serviceListing(service), getRatingsUpdatedAt()]);
   return (
     <>
       <JsonLd
@@ -70,7 +70,6 @@ async function ServiceListing({ params, searchParams }: PageProps<'/agencies/[se
         lead={`Best ${service.name} companies in`}
         place="India"
         intro={content.intro}
-        stats={{ companies: india?.companies ?? 0, companiesLabel: 'companies in India', reviews: india?.reviews ?? 0, rating: india?.rating ?? 0 }}
         updatedAt={updatedAt}
         sealService={service.name}
         sealWhere="India"

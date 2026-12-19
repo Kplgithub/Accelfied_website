@@ -70,7 +70,6 @@ async function Landing({ params, searchParams }: { params: Promise<PlaceParams>;
         lead={`Best ${service.name} companies in`}
         place={where}
         intro={content.intro}
-        stats={{ companies: place.companies, companiesLabel: `companies in ${where}`, reviews: place.reviews, rating: place.rating }}
         updatedAt={updatedAt}
         sealService={service.name}
         sealWhere={where}
