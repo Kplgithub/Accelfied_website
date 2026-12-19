@@ -1,9 +1,9 @@
-import { ArrowRight, BookOpen, Calculator, ChevronRight, LayoutGrid, MessageSquareText, Plus, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, BookOpen, Calculator, ChevronRight, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Container } from '@/components/ui/container';
-import { formatCount, formatDay, formatRating, TIME_ZONE } from '@/lib/format';
+import { formatDay, TIME_ZONE } from '@/lib/format';
 import { plainText, type FaqItem, type ListingContent, type Paragraph } from '@/lib/listing';
 import type { RelatedPost } from '@/lib/types';
 import { ListingIntro, LocationsMenu } from './listing-client';
@@ -24,20 +24,12 @@ export function Para({ parts }: { parts: Paragraph }) {
   );
 }
 
-export interface HeroStats {
-  companies: number;
-  companiesLabel: string;
-  reviews: number;
-  rating: number;
-}
-
-/** Title, intro, real-data facts, and our award seal with a short note on how the list is checked. */
+/** Title, intro, and our award seal with a short note on how the list is checked. */
 export function ListingHero({
   crumbs,
   lead,
   place,
   intro,
-  stats,
   updatedAt,
   sealService,
   sealWhere,
@@ -46,7 +38,6 @@ export function ListingHero({
   lead: string;
   place: string;
   intro: Paragraph[];
-  stats: HeroStats;
   updatedAt: string;
   sealService: string;
   sealWhere: string;
@@ -99,17 +90,6 @@ export function ListingHero({
               </p>
             ))}
           </ListingIntro>
-          {stats.companies > 0 && (
-          <ul className="-mr-4 mt-5 flex gap-2.5 overflow-x-auto pr-4 [scrollbar-width:none] sm:mr-0 sm:flex-wrap sm:pr-0 [&::-webkit-scrollbar]:hidden">
-            <Stat icon={<LayoutGrid className="size-4" />} tone="bg-accent" value={formatCount(stats.companies)} label={stats.companiesLabel} />
-            {stats.reviews > 0 && (
-              <>
-                <Stat icon={<MessageSquareText className="size-4" />} tone="bg-brand" value={formatCount(stats.reviews)} label={stats.reviews === 1 ? 'published review' : 'published reviews'} />
-                <Stat icon={<Star className="size-4 fill-current" />} tone="bg-saffron" value={formatRating(stats.rating)} label="average rating" />
-              </>
-            )}
-          </ul>
-          )}
         </div>
         <aside className="flex items-center gap-3.5 self-start lg:items-start lg:gap-4">
           <div className="flex flex-1 gap-2.5 rounded-2xl border border-line bg-surface/75 p-3 text-[12.5px] leading-relaxed text-ink-soft backdrop-blur sm:p-4 sm:text-[13px]">
@@ -130,20 +110,6 @@ export function ListingHero({
         </aside>
       </Container>
     </section>
-  );
-}
-
-function Stat({ icon, tone, value, label }: { icon: ReactNode; tone: string; value: string; label: string }) {
-  return (
-    <li className="flex shrink-0 items-center gap-2.5 rounded-[14px] border border-line bg-surface py-2 pr-3.5 pl-2">
-      <span className={`grid size-8 place-items-center rounded-[10px] text-white ${tone}`} aria-hidden="true">
-        {icon}
-      </span>
-      <span>
-        <b className="block font-display text-[17px] leading-tight font-semibold text-ink">{value}</b>
-        <small className="text-[11.5px] text-ink-faint">{label}</small>
-      </span>
-    </li>
   );
 }
 
